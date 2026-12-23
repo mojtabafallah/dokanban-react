@@ -1,3 +1,4 @@
+import { useChatCount } from "./useChatCount";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   Radio,
   Bell,
   MessagesSquare,
+  MessageCircle,
   Settings,
   LogOut,
   Menu,
@@ -32,6 +34,7 @@ import "./panel.css";
 
 const pages = {
   home: ["پیشخوان", LayoutDashboard],
+  chats: ["پیام‌های مشتریان", MessageCircle],
   orders: ["سفارش‌ها", ShoppingBag],
   products: ["محصولات", Package],
   bulk: ["ویرایش گروهی محصولات", SlidersHorizontal],
@@ -56,7 +59,7 @@ const groups: Partial<Record<Page, string>> = {
   inbox: "حساب کاربری",
 };
 function current() {
-  const k = location.hash.slice(1);
+  const k = location.hash.slice(1).split("/")[0];
   return Object.hasOwn(pages, k) ? (k as Page) : "home";
 }
 export function Panel({
@@ -70,6 +73,7 @@ export function Panel({
 }) {
   const [today] = useState(() => new Date());
   const [page, set] = useState(current);
+  const chatCount = useChatCount("chats", "seller");
   const [unread, count] = useState(0);
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -125,6 +129,7 @@ export function Panel({
             >
               <Icon />
               {label}
+              {k === "chats" && chatCount > 0 && <b>{number(chatCount)}</b>}
               {k === "inbox" && unread > 0 && <b>{number(unread)}</b>}
             </a>
           </div>

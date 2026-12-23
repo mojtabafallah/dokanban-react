@@ -1,0 +1,181 @@
+.chatDialog {
+  padding: 0;
+  width: min(510px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  overflow: hidden;
+}
+.chatBox {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  height: min(720px, 74dvh);
+  overflow: hidden;
+  max-width: 780px;
+  margin: auto;
+}
+.chatDialog .chatBox {
+  height: min(720px, 90dvh);
+  border: 0;
+}
+.chatBox header,
+.chatBox .chatCompose,
+.chatEntry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chatBox header,
+.chatBox .chatCompose,
+.chatLogin {
+  padding: 14px;
+}
+.chatBox header {
+  border-bottom: 1px solid var(--line);
+}
+.chatBox header > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chatBox small {
+  display: block;
+  font-size: 12px;
+}
+.chatBox header button,
+.chatBox .chatCompose button {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.chatFeed,
+.chatList,
+.chatLogin {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.chatLogin {
+  align-content: start;
+}
+.chatFeed {
+  background: var(--surface);
+  padding: 16px;
+  overflow-anchor: none;
+}
+.chatBubble {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 16px 4px;
+  max-width: 85%;
+  padding: 8px 14px;
+  width: fit-content;
+  margin: 6px 0;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+}
+.chatBubble p {
+  white-space: pre-wrap;
+}
+.chatBubble.mine {
+  background: var(--primary);
+  color: var(--on-primary);
+  margin-inline: auto 0;
+  border-radius: 16px 16px 4px 16px;
+}
+.chatBubble.mine small {
+  color: inherit;
+  opacity: 0.86;
+}
+.chatCompose textarea {
+  min-width: 0;
+  flex: 1;
+  resize: none;
+  font: inherit;
+  line-height: 1.55;
+}
+.chatList > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  text-align: start;
+  gap: 6px;
+  background: white;
+  color: var(--ink);
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.chatList > button:hover {
+  background: var(--soft);
+}
+.chatList span {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.chatBlank {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  justify-items: center;
+  padding: 46px 16px;
+  color: var(--muted);
+}
+.chatEntry {
+  justify-content: center;
+}
+.chatEntry b,
+.chatList b {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: 20px;
+  min-width: 24px;
+  text-align: center;
+}
+.chatBox [role="alert"] {
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 550px) {
+  .chatDialog {
+    margin: auto auto 0;
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  .chatBox header,
+  .chatBox .chatCompose {
+    padding: 10px;
+  }
+  .chatBox .chatCompose {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .chatBubble {
+    font-size: 14px;
+  }
+  .chatLogin {
+    font-size: 14px;
+  }
+}
+
+.chatHint {
+  background: var(--soft);
+  color: var(--accent);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

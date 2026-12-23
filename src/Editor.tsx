@@ -1,3 +1,4 @@
+import { isColor, palette, colorCode } from "./colors";
 import { PersianDate } from "./PersianDate";
 import { PriceInput } from "./PriceInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -93,6 +94,7 @@ function invalidSale({ sale, start, end }: Sale, regular: string) {
   );
 }
 type Row = Sale & {
+  color?: string;
   key: string;
 
   id?: number;
@@ -155,6 +157,7 @@ export function Editor({
     () =>
       item?.variants.map((v) => ({
         key: "variant-" + v.id,
+        color: v.color_hex ?? undefined,
         sale: v.sale_price != null ? String(v.sale_price) : undefined,
         start: v.sale_starts_at ?? undefined,
         end: v.sale_ends_at ?? undefined,
@@ -271,6 +274,7 @@ export function Editor({
         id: row.id,
         sku: row.sku,
         options: Object.fromEntries(pairs),
+        color_hex: pairs.some(([k]) => isColor(k)) ? (row.color ?? null) : null,
         price: numeric(row.price),
         stock: numeric(row.stock),
         photo: pics.findIndex((p) => p.key === row.pic) + 1 || null,
@@ -412,6 +416,20 @@ export function Editor({
                 حذف تنوع
               </button>
             </div>
+            {!r.props.some(([k]) => isColor(k)) && r.props.length < 12 && (
+              <button
+                type="button"
+                className="light"
+                onClick={() =>
+                  patch(i, {
+                    props: [...r.props.filter(([k, v]) => k || v), ["رنگ", ""]],
+                    color: undefined,
+                  })
+                }
+              >
+                ＋ انتخاب رنگ
+              </button>
+            )}
             {r.props.map((pair, j) => (
               <div className="line" key={j}>
                 {pair.map((text, k) => (
@@ -424,6 +442,18 @@ export function Editor({
                     value={text}
                     onChange={(e) =>
                       patch(i, {
+                        ...(isColor(pair[0])
+                          ? {
+                              color:
+                                k === 1
+                                  ? (colorCode(e.target.value) ??
+                                    (pair[1].startsWith("#") ||
+                                    !colorCode(pair[1])
+                                      ? r.color
+                                      : undefined))
+                                  : undefined,
+                            }
+                          : {}),
                         props: r.props.map((p, n) =>
                           n === j
                             ? p.map((v, m) => (m === k ? e.target.value : v))
@@ -447,6 +477,61 @@ export function Editor({
                 )}
               </div>
             ))}
+            {r.props.map(([key, name], j) => {
+              if (!isColor(key)) return null;
+              const selected = r.color ?? colorCode(name);
+              function choose(hex: string, title: string) {
+                patch(i, {
+                  color: hex,
+                  props: r.props.map((pair, n) =>
+                    j === n ? [key, title] : pair,
+                  ),
+                });
+              }
+              return (
+                <div key={j}>
+                  <div
+                    className="colorDots"
+                    role="group"
+                    aria-label="رنگ‌های آماده"
+                  >
+                    {palette.map(([title, hex]) => (
+                      <button
+                        key={title}
+                        type="button"
+                        title={title}
+                        aria-label={title}
+                        aria-pressed={selected?.toUpperCase() === hex}
+                        onClick={() => choose(hex, title)}
+                      >
+                        <span style={{ backgroundColor: hex }} />
+                      </button>
+                    ))}
+                  </div>
+                  <label className="customColor">
+                    <input
+                      aria-label="انتخاب رنگ دلخواه"
+                      type="color"
+                      value={selected ?? "#000000"}
+                      onChange={(e) =>
+                        choose(
+                          e.target.value,
+                          !name ||
+                            name.startsWith("#") ||
+                            palette.some(([title]) => title === name)
+                            ? e.target.value
+                            : name,
+                        )
+                      }
+                    />
+                    رنگ دلخواه {selected && <bdi>{selected}</bdi>}
+                  </label>
+                  <small>
+                    نام رنگ را می‌توانید در کادر مقدار ویژگی تغییر دهید.
+                  </small>
+                </div>
+              );
+            })}
             {r.props.length < 12 && (
               <button
                 className="light"

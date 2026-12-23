@@ -1,3 +1,4 @@
+import { ProductChat } from "./ProductChat";
 import { BulkPrices } from "./BulkPrices";
 import { PaymentLinks } from "./PaymentLinks";
 import { Subscriptions } from "./Subscriptions";
@@ -173,6 +174,19 @@ function Products() {
       >
         {(page, count) => {
           switch (page) {
+            case "chats":
+              return (
+                <ProductChat
+                  initial={
+                    /^#chats\/\d+$/.test(location.hash)
+                      ? {
+                          id: Number(location.hash.split("/")[1]),
+                          name: "پاسخ به درخواست مشتری",
+                        }
+                      : undefined
+                  }
+                />
+              );
             case "categories":
               return <Categories items={categories} changed={update} />;
             case "bulk":
@@ -302,6 +316,8 @@ function Profile({
           const result = await api<{ store: Store }>("store", "PUT", {
             ...data,
             phone: digits(String(data.phone)),
+            chat_away: data.chat_away === "on",
+            chat_sms: data.chat_sms === "on",
           });
           saved({ ...store, ...result.store });
           set("تغییرات ذخیره شد.");
@@ -348,6 +364,33 @@ function Profile({
           defaultValue={store.address ?? ""}
         />
       </label>
+      <h2>درخواست مشتریان</h2>
+      <label>
+        <input
+          type="checkbox"
+          name="chat_away"
+          defaultChecked={!!store.chat_away}
+        />
+        مغازه بسته است یا فعلاً پاسخ‌گو نیستم
+      </label>
+      <small>
+        وقتی پنل را ترک می‌کنید، پیام مشتری به‌طور خودکار در بخش اعلان‌ها ثبت
+        می‌شود. با روشن کردن این گزینه حتی هنگام حضور در پنل هم اعلان می‌گیرید.
+        خرید همچنان فعال است.
+      </small>
+      <label>
+        <input
+          type="checkbox"
+          name="chat_sms"
+          defaultChecked={!!store.chat_sms}
+        />
+        ارسال خلاصه درخواست به شماره ورود من با پیامک
+      </label>
+      {!store.chat_sms_ready && (
+        <small>
+          ارسال پیامک پس از تنظیم خط پیامکی توسط مدیر فعال خواهد شد.
+        </small>
+      )}
       <button disabled={saving}>ذخیره تغییرات</button>
       <p role="status">{notice}</p>
     </form>

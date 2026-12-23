@@ -24,12 +24,16 @@ export type Product = {
     original_price?: number;
     photo: number | null;
     sku: string | null;
+    color_hex?: string | null;
     options: Record<string, string>;
     stock: number;
     price: number;
   }[];
 };
 export type Store = {
+  chat_away?: boolean;
+  chat_sms?: boolean;
+  chat_sms_ready?: boolean;
   phone?: string;
   primaryColor?: string;
   primary_color?: string;

@@ -13,6 +13,7 @@ type Notice = {
   created_at: string;
   read: boolean;
   ticket_id?: number;
+  chat_id?: number;
 };
 type InboxData = { items: Notice[]; unread: number; more: boolean };
 function Inbox({
@@ -69,6 +70,16 @@ function Inbox({
           <h3>{i.title}</h3>
           <p>{i.body}</p>
           <div className="chips">
+            {i.chat_id && (
+              <button
+                onClick={async () => {
+                  await read(i);
+                  location.hash = "chats/" + i.chat_id;
+                }}
+              >
+                پاسخ به مشتری
+              </button>
+            )}
             {i.ticket_id && (
               <button
                 onClick={async () => {

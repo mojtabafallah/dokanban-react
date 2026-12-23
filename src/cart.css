@@ -1,0 +1,154 @@
+.cartLauncher {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  inset-inline-start: max(4vw, calc((100vw - 1040px) / 2));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 20px;
+  box-shadow: 0 6px 24px #17293930;
+  padding: 12px 17px;
+}
+.cartLauncher b {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 14px;
+  background: white;
+  color: var(--accent);
+}
+dialog.cartSheet {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(100%, 490px);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: 0 18px calc(24px + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.cartSheet header,
+.cartControls,
+.cartControls > div,
+.cartTotals > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cartSheet header {
+  background: white;
+  position: sticky;
+  top: 0;
+  padding: 16px 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.cartSheet form,
+.cartSheet form > * {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cartSheet select {
+  max-width: 100%;
+  width: 100%;
+  font: inherit;
+  background: white;
+  border-radius: 12px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.cartLine {
+  display: grid !important;
+  grid-template-columns: 64px minmax(0, 1fr) 36px !important;
+  align-items: start;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cartLine img,
+.cartLine > svg {
+  width: 64px;
+  height: 64px;
+  border-radius: 13px;
+  object-fit: cover;
+  background: var(--soft);
+}
+.cartLine > svg {
+  padding: 16px;
+  color: var(--accent);
+}
+.cartLine small {
+  display: block;
+}
+.cartSheet header button,
+.cartLine button {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+}
+.cartControls {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.cartControls > div {
+  background: var(--soft);
+  border-radius: 12px;
+}
+.cartControls button {
+  background: transparent;
+  color: var(--accent);
+}
+.cartControls strong {
+  color: var(--accent);
+}
+.cartTotals {
+  display: grid;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--soft);
+  padding: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cartTotals > div + div:last-child {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 16px;
+}
+.cartEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  text-align: center;
+  margin-top: 15vh;
+}
+.cartEmpty svg {
+  color: var(--accent);
+}
+.addCart {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+main:has(.cartLauncher) {
+  padding-bottom: 60px;
+}

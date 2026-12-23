@@ -5,6 +5,7 @@ import { date } from "./api";
 import { Pager } from "./Pager";
 
 const kinds: Record<string, string> = {
+  purchase: "خرید از فروشگاه",
   order: "فروش",
   deposit: "بیعانه",
   withdrawal: "تسویه",

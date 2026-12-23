@@ -1,0 +1,48 @@
+.buyerOrders {
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: #19263a;
+  background: white;
+}
+.buyerOrders section {
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.buyerOrders .orderSummary {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: right;
+  background: white;
+  color: inherit;
+  padding: 15px;
+  gap: 12px;
+  font-size: 14px;
+}
+.orderSummary small {
+  display: block;
+  color: #546176;
+  font-weight: 400;
+}
+.orderSummary b,
+.orderSummary > small {
+  color: var(--accent);
+  text-align: left;
+}
+.orderSummary b {
+  background: color-mix(in srgb, var(--accent) 8%, white);
+  padding: 5px 9px;
+  border-radius: 10px;
+}
+.buyerOrders .cartTotals {
+  margin: 0;
+  padding: 16px;
+  font-size: 14px;
+}
+.buyerOrders bdi {
+  user-select: all;
+  font-weight: bold;
+}

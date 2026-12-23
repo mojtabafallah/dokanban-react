@@ -531,3 +531,112 @@ form.commerce {
   width: 100%;
   text-decoration: none;
 }
+
+.colorDots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+}
+.colorDots button {
+  padding: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  background: white;
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  position: relative;
+  font-size: 12px;
+}
+.colorDots button span {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.colorDots button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+.colorDots .soldOut:after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+  width: 80%;
+  height: 2px;
+  box-shadow: 0 0 0 1px white;
+  transform: rotate(-45deg);
+}
+.editor .customColor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.editor .customColor input[type="color"] {
+  width: 52px;
+  height: 44px;
+  padding: 3px;
+  cursor: pointer;
+}
+.variantColors {
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.variantPrice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-block: 12px;
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.variantPrice strong {
+  color: var(--accent);
+}
+.variantPrice small {
+  width: 100%;
+}
+
+.saleCountdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: 100%;
+  margin-block: 7px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff0eb;
+  color: #a43417;
+  font-size: 13px;
+  font-weight: 700;
+}
+.saleCountdown b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.saleCountdown bdi[dir="ltr"] {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.card .saleCountdown.compact {
+  font-size: 12px;
+  color: #a43417;
+  margin: 0;
+  padding: 6px;
+  justify-content: center;
+}
+.option:has(.saleCountdown) {
+  flex-wrap: wrap;
+}

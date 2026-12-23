@@ -15,6 +15,12 @@ const states = {
 type Order = {
   id: number;
   item: string;
+  items?: {
+    item: string;
+    quantity: number;
+    subtotal: number;
+    discount: number;
+  }[];
   quantity: number;
   created_at: string;
   total: number;
@@ -24,6 +30,9 @@ type Order = {
   shipping: string;
   status: keyof typeof states;
   mobile?: string;
+  buyer_name?: string;
+  postal_code?: string;
+  deposit: number;
   address?: string;
   fulfillment?: keyof typeof stages;
   tracking_code?: string;
@@ -146,25 +155,51 @@ export function Orders() {
           <small>
             شماره {number(o.id)} · {date(o.created_at)}
           </small>
-          <h3>
-            {o.item} × {number(o.quantity)}
-          </h3>
+          {o.items?.length ? (
+            o.items.map((line, i) => (
+              <div key={i}>
+                <strong>
+                  {line.item} × {number(line.quantity)}
+                </strong>{" "}
+                · {number(line.subtotal - line.discount)} تومان
+              </div>
+            ))
+          ) : (
+            <h3>
+              {o.item} × {number(o.quantity)}
+            </h3>
+          )}
           <div>
-            {states[o.status]} {o.fulfillment && " · " + stages[o.fulfillment]}
+            {o.status === "pending" && o.deposit
+              ? "بیعانه پرداخت شده"
+              : states[o.status]}{" "}
+            {o.fulfillment && " · " + stages[o.fulfillment]}
           </div>
           <div>
             {o.shipping} · کرایه {number(o.shipping_cost)} · تخفیف{" "}
             {number(o.discount)}
           </div>
           <b>مبلغ نهایی {number(o.total)} تومان</b>
-          {o.status === "paid" && (
+          {o.buyer_name && <div>خریدار · {o.buyer_name}</div>}
+          {o.deposit > 0 && (
+            <div>
+              بیعانه {number(o.deposit)} تومان · مانده{" "}
+              {number(o.status === "paid" ? 0 : o.total - o.deposit)} تومان
+            </div>
+          )}
+          {(o.status === "paid" || o.deposit > 0) && (
             <>
+              {o.postal_code && <div>کد پستی {o.postal_code}</div>}
               <div>{o.address}</div>
               {o.mobile && (
                 <a href={"tel:" + o.mobile}>
                   تماس با مشتری · <bdi>{o.mobile}</bdi>
                 </a>
               )}
+            </>
+          )}
+          {o.status === "paid" && (
+            <>
               {o.tracking_code && (
                 <div>
                   کد رهگیری · <bdi>{o.tracking_code}</bdi>
@@ -206,7 +241,7 @@ export function Orders() {
               </div>
             </>
           )}
-          {o.status === "pending" && (
+          {o.status === "pending" && !o.deposit && (
             <div className="chips">
               <button
                 disabled={busy}
