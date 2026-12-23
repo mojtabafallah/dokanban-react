@@ -1,0 +1,503 @@
+.sellerPanel {
+  display: grid;
+  grid-template-columns: 254px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: color-mix(in srgb, var(--soft) 22%, #f7f8fb);
+  font-size: 14px;
+}
+.sellerPanel svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.sellerPanel aside,
+.drawer {
+  background: white;
+  border: 0;
+  border-left: 1px solid var(--line);
+  height: 100dvh;
+  overflow: auto;
+  position: sticky;
+  top: 0;
+  scrollbar-width: thin;
+}
+.sellerPanel .drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  width: min(290px, 87vw);
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.sellerPanel nav {
+  padding: 18px 14px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sellerPanel nav .brand {
+  margin: 0 8px 18px;
+  font-size: 21px;
+}
+.sellerPanel nav small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 13px 14px 5px;
+}
+.sellerPanel nav a,
+.sellerPanel .signout,
+.panelBar a,
+.panelTitle button,
+.dashHead a,
+.metrics span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.sellerPanel nav a,
+.sellerPanel .signout {
+  padding: 9px 13px;
+  color: var(--ink);
+  border-radius: 11px;
+  min-height: 44px;
+  background: transparent;
+  font-weight: 400;
+  font-size: 14px;
+}
+.sellerPanel nav a:hover,
+.panelBar a:hover,
+.sellerPanel .signout:hover {
+  background: var(--soft);
+}
+.sellerPanel nav a[aria-current] {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: bold;
+  box-shadow: inset -3px 0 var(--primary);
+}
+.sellerPanel nav b,
+.panelBar b {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: 20px;
+  padding: 0 7px;
+  font-size: 12px;
+  margin-inline-start: auto;
+}
+.sellerPanel .signout {
+  color: #ae3243;
+  margin-top: auto;
+}
+.panelBar {
+  height: 74px;
+  padding: 0 clamp(16px, 3vw, 48px);
+  background: white;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.panelBar strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+}
+.panelBar a {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--accent);
+  gap: 5px;
+}
+.sellerPanel .mobileOnly {
+  display: none;
+}
+.workspace {
+  min-width: 0;
+}
+.workspace main {
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 26px clamp(16px, 3vw, 48px) 60px;
+}
+.panelTitle,
+.dashHead,
+.axis,
+.saleLine,
+.period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panelTitle {
+  margin-bottom: 20px;
+}
+.panelTitle h1 {
+  font-size: 24px;
+}
+.panelTitle button {
+  padding: 10px 15px;
+  font-size: 14px;
+}
+.workspace main > section > .editor,
+.overview > section,
+.dashSplit > section,
+.metrics > a {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  min-width: 0;
+  box-shadow: 0 3px 8px #132f2403;
+}
+.workspace main > section > .editor {
+  max-height: none;
+  overflow: visible;
+}
+.workspace main > section > .editor form,
+.preferences {
+  max-width: 720px;
+}
+.preferences form {
+  margin-top: 22px;
+}
+.period {
+  width: fit-content;
+  background: white;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.period button {
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 14px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.period button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.metrics,
+.dashSplit {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.metrics > a {
+  color: inherit;
+  text-decoration: none;
+  padding: 17px;
+}
+.metrics > a:hover {
+  border-color: var(--accent);
+}
+.metrics svg {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 11px;
+  color: var(--accent);
+  background: var(--soft);
+}
+.metrics a:nth-child(2) svg {
+  color: #087958;
+  background: #e1f7ee;
+}
+.metrics a:nth-child(3) svg {
+  color: #2666ac;
+  background: #edf5ff;
+}
+.metrics a:nth-child(4) svg {
+  color: #985706;
+  background: #fff2dc;
+}
+.metrics span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(18px, 1.65vw, 25px);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.metrics small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.dashSplit {
+  grid-template-columns: minmax(0, 1.85fr) minmax(250px, 1fr);
+}
+.dashHead h2 {
+  font-size: 17px;
+}
+.dashHead a {
+  font-size: 13px;
+  color: var(--accent);
+  gap: 2px;
+}
+.chartInfo {
+  margin: 22px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.chartInfo strong {
+  color: var(--accent);
+}
+.plot {
+  display: flex;
+  position: relative;
+  align-items: end;
+  height: 192px;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0 1px,
+    transparent 1px 25%
+  );
+}
+.plot > span {
+  position: absolute;
+  inset: 40% 0 auto;
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.plot button {
+  height: 100%;
+  flex: 1;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 4px;
+}
+.plot button span {
+  width: 68%;
+  min-height: 2px;
+  max-width: 36px;
+  border-radius: 6px 6px 0 0;
+  background: color-mix(in srgb, var(--primary) 43%, white);
+}
+.plot button[aria-pressed="true"] span {
+  background: var(--primary);
+}
+.axis {
+  margin-top: 9px;
+  gap: 0;
+  font-size: 13px;
+}
+.emptyDash {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  color: var(--muted);
+  min-height: 165px;
+  text-align: center;
+  font-size: 13px;
+}
+.emptyDash svg {
+  width: 44px;
+  height: 44px;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 15px;
+  padding: 10px;
+}
+.dashSplit .emptyDash {
+  min-height: 260px;
+}
+.saleLine {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 13px;
+}
+.saleLine > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.saleLine small {
+  display: block;
+}
+.saleLine b,
+.saleLine span {
+  padding: 3px 10px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--accent);
+}
+.saleLine .paid {
+  background: #e1f7ee;
+  color: #087958;
+}
+.saleLine .pending {
+  background: #fff2dc;
+  color: #985706;
+}
+.saleLine .cancelled {
+  background: #fff0f1;
+  color: #ab293f;
+}
+.saleLine strong {
+  min-width: 26%;
+  text-align: left;
+}
+@media (max-width: 1150px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashSplit {
+    grid-template-columns: 1fr;
+  }
+  .dashSplit .emptyDash {
+    min-height: 130px;
+  }
+}
+@media (max-width: 880px) {
+  .sellerPanel {
+    display: block;
+  }
+  .sellerPanel aside {
+    display: none;
+  }
+  .sellerPanel .mobileOnly {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px;
+    background: var(--soft);
+    color: var(--accent);
+    margin-inline-start: auto;
+  }
+  .panelBar {
+    height: 62px;
+    gap: 7px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .panelBar > svg {
+    display: none;
+  }
+  .panelBar strong {
+    font-size: 14px;
+  }
+  .panelBar a {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .workspace main {
+    padding-top: 18px;
+  }
+  .panelTitle h1 {
+    font-size: 21px;
+  }
+  .metrics,
+  .dashSplit {
+    gap: 10px;
+  }
+  .panelTitle button {
+    font-size: 13px;
+    padding: 9px;
+    gap: 4px;
+  }
+  .overview > section,
+  .dashSplit > section,
+  .metrics > a,
+  .workspace main > section > .editor {
+    padding: 13px;
+    border-radius: 15px;
+  }
+}
+@media (max-width: 520px) {
+  .metrics span {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .metrics svg {
+    width: 27px;
+    height: 27px;
+    padding: 5px;
+  }
+  .metrics strong {
+    font-size: 17px;
+  }
+  .metrics > a {
+    padding: 10px;
+  }
+  .axis small:nth-child(even) {
+    display: none;
+  }
+  .axis small:last-child {
+    display: block;
+  }
+  .saleLine {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .saleLine strong {
+    grid-column: 2;
+  }
+  .saleLine > div {
+    grid-row: span 2;
+  }
+  .chartInfo {
+    font-size: 12px;
+  }
+  .panelTitle {
+    flex-wrap: wrap;
+  }
+  .plot {
+    height: 160px;
+  }
+  .sellerPanel .workspace main {
+    padding-inline: 12px;
+  }
+}
+
+.subscriptionPage .remaining {
+  font-size: clamp(22px, 3vw, 34px);
+  color: var(--accent);
+  font-weight: bold;
+  margin: 24px 0 12px;
+}
+.subscriptionPage .dashSplit button {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.subscriptionPage .dashSplit {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.subscriptionPage .dashSplit section:first-child {
+  background: linear-gradient(125deg, var(--soft), white);
+}
+.subscriptionPage [role="status"] {
+  padding: 12px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+}

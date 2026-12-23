@@ -1,0 +1,46 @@
+.liveRow {
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-align: right;
+  width: 100%;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.liveRow strong,
+.qrButton {
+  color: var(--accent);
+}
+.liveRow small {
+  display: block;
+  color: var(--muted);
+}
+.qrButton {
+  background: var(--soft);
+  padding: 4px 9px;
+  margin-inline: 6px;
+}
+.qrDialog {
+  text-align: center;
+}
+.qrDialog img,
+.qrDialog a {
+  display: block;
+  margin: 10px auto;
+  max-width: 100%;
+}
+.activity .pair label {
+  min-width: 0;
+}
+.activity .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.activity .chips select {
+  width: auto;
+  flex: 1;
+}
+.activity .chips form {
+  width: 100%;
+  margin: 0;
+}

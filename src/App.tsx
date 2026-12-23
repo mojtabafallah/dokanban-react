@@ -1,26 +1,174 @@
-import { useEffect, useState } from "react";
-import { api, imageUrl, number, type Product, type Store } from "./api";
+import { Phone, Store as StoreIcon, RefreshCw } from "lucide-react";
+import { Pay } from "./Pay";
+import type { Offer } from "./Festivals";
+import { saving } from "./saving";
+import { date } from "./api";
+import { useStoreTheme } from "./theme";
+import { Buy, type Shipping } from "./Buy";
+import { useEffect, useState, useRef } from "react";
+import {
+  api,
+  imageUrl,
+  number,
+  type Category,
+  type Product,
+  type Store,
+} from "./api";
 import Seller from "./Seller";
 
 import { Photo } from "./Photo";
+const queryParams = new URLSearchParams(location.search);
+const viaQR = queryParams.get("source") === "qr";
+function visit(slug: string, product_id?: number) {
+  const buyer = sessionStorage.getItem("buyer");
+  void fetch("/api/public/stores/" + encodeURIComponent(slug) + "/visits", {
+    method: "POST",
+    credentials: "omit",
+    keepalive: true,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(buyer ? { Authorization: "Bearer " + buyer } : {}),
+    },
+    body: JSON.stringify({ product_id, via_qr: viaQR }),
+  }).catch(() => {});
+}
 function Shop({ slug }: { slug: string }) {
-  const [data, setData] = useState<{ store: Store; products: Product[] }>();
+  const [data, setData] = useState<{
+    store: Store;
+    expired: boolean;
+    valid_for?: number;
+    products: Product[];
+    festivals: Offer[];
+    next_start: string | null;
+    categories: Category[];
+    shipping_methods: Shipping[];
+  }>();
+  useStoreTheme(data?.store);
   const [error, setError] = useState("");
+  const entered = useRef(false);
+  const opened = useRef(false);
   const [query, search] = useState("");
-  const [detail, show] = useState<Product>();
+  const [cat, filter] = useState(0);
+  const [selection, pick] = useState<Product["variants"][number]>();
+  const [photo, select] = useState(0);
+  const [chosen, show] = useState<Product>();
+  const detail = data?.products.find((p) => p.id === chosen?.id);
+  const variant = detail?.variants.find((v) => v.id === selection?.id);
+  const [expanded, expand] = useState<number>();
+  const [revision, refresh] = useState(0);
   useEffect(() => {
-    api<{ store: Store; products: Product[] }>(
-      "public/stores/" + encodeURIComponent(slug),
-    )
+    if (!data) return;
+    const next = Math.min(
+      ...data.festivals.map((f) => Date.parse(f.ends_at)),
+      data.next_start ? Date.parse(data.next_start) : Infinity,
+    );
+    const delay = Math.min(
+      data.expired ? 30000 : (data.valid_for ?? 2147483) * 1000,
+      Math.max(5000, next - Date.now() + 500),
+    );
+    const timer = setTimeout(
+      () => refresh((n) => n + 1),
+      Math.min(2147483647, delay),
+    );
+    return () => clearTimeout(timer);
+  }, [data, revision]);
+  useEffect(() => {
+    let active = true;
+    api<{
+      store: Store;
+      expired: boolean;
+      valid_for?: number;
+      products: Product[];
+      festivals: Offer[];
+      next_start: string | null;
+      categories: Category[];
+      shipping_methods: Shipping[];
+    }>("public/stores/" + encodeURIComponent(slug))
       .then((result) => {
+        if (!active) return;
+        setError("");
         setData(result);
         document.title = result.store.name;
+        if (!entered.current) {
+          entered.current = true;
+          if (viaQR) visit(slug);
+        }
+        if (!result.expired && !opened.current) {
+          opened.current = true;
+          const product = result.products.find(
+            (p) => p.id === Number(queryParams.get("product")),
+          );
+          if (product) {
+            show(product);
+            pick(product.variants.find((v) => v.stock));
+            visit(slug, product.id);
+          }
+        }
       })
-      .catch((e) => setError(e.message));
-  }, [slug]);
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, revision]);
   if (!data) return <p>{error || "در حال دریافت ویترین…"}</p>;
   const { store, products } = data;
-  const items = products.filter((p) => p.name.includes(query.trim()));
+  if (data.expired)
+    return (
+      <article className="closedShop">
+        {store.logo ? (
+          <img src={imageUrl(store.logo)} alt="" />
+        ) : (
+          <StoreIcon size={42} />
+        )}
+        <strong>{store.name}</strong>
+        <h1>اشتراک این فروشگاه به پایان رسیده است</h1>
+        <p>
+          برای خرید، با فروشنده تماس بگیرید و از او بخواهید اشتراک فروشگاه را
+          تمدید کند.
+        </p>
+        {store.mobile && (
+          <a className="button" href={"tel:" + store.mobile}>
+            <Phone size={19} />
+            تماس با فروشنده <bdi>{store.mobile}</bdi>
+          </a>
+        )}
+        <button className="light" onClick={() => refresh((n) => n + 1)}>
+          <RefreshCw size={17} />
+          بررسی مجدد اشتراک
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </article>
+    );
+  const items = products.filter(
+    (p) => (!cat || p.category_id === cat) && p.name.includes(query.trim()),
+  );
+  function card(p: Product) {
+    return (
+      <button
+        className="card"
+        key={p.id}
+        onClick={() => {
+          select(0);
+          pick(p.variants.find((v) => v.stock));
+          show(p);
+          visit(slug, p.id);
+        }}
+      >
+        <Photo item={p} />
+        <strong>{p.name}</strong>
+        {p.discount_price && <del>{number(p.discount_price)}</del>}
+        {p.special_until && <small>فروش ویژه تا {date(p.special_until)}</small>}
+        <span>
+          {p.stock
+            ? (p.variants.length ? "از " : "") + number(p.price) + " تومان"
+            : "ناموجود"}
+        </span>
+      </button>
+    );
+  }
   return (
     <>
       <header className="hero">
@@ -37,6 +185,60 @@ function Shop({ slug }: { slug: string }) {
         )}
       </header>
       {store.announcement && <p>{store.announcement}</p>}
+      {data.festivals.map((f) => {
+        const collection = products.filter((p) =>
+          p.festival_ids?.includes(f.id),
+        );
+        if (!collection.length) return null;
+        const all = expanded === f.id;
+        return (
+          <section className="festival" key={f.id} aria-label={f.name}>
+            <div className="row">
+              <b>{saving(f)}</b>
+              <button
+                aria-expanded={all}
+                onClick={() => expand(all ? undefined : f.id)}
+              >
+                {all
+                  ? "نمایش کمتر"
+                  : "نمایش همه (" + number(collection.length) + ")"}
+              </button>
+            </div>
+            <h2>{f.name}</h2>
+            {f.description && <p>{f.description}</p>}
+            <small>تا {date(f.ends_at)}</small>
+            <div
+              className={all ? "grid" : "festival-track"}
+              id={"festival-" + f.id}
+            >
+              {collection.map(card)}
+            </div>
+            {!all && collection.length > 1 && (
+              <div className="row">
+                {["قبلی", "بعدی"].map((title, i) => (
+                  <button
+                    key={title}
+                    className="light"
+                    onClick={() => {
+                      const track = document.getElementById(
+                        "festival-" + f.id,
+                      )!;
+                      track.scrollBy({
+                        left:
+                          (i ? -1 : 1) *
+                          ((track.firstElementChild?.clientWidth ?? 160) + 12),
+                        behavior: "smooth",
+                      });
+                    }}
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
       <div className="row">
         <h2>محصولات</h2>
         <small>{number(items.length)} کالا</small>
@@ -49,22 +251,24 @@ function Shop({ slug }: { slug: string }) {
           onChange={(e) => search(e.target.value)}
         />
       )}
-      <div className="grid">
-        {items.map((p) => (
-          <button className="card" key={p.id} onClick={() => show(p)}>
-            <Photo item={p} />
-            <strong>{p.name}</strong>
-            {p.discount_price && <del>{number(p.discount_price)}</del>}
-            <span>
-              {p.stock
-                ? (p.variants.length ? "از " : "") + number(p.price) + " تومان"
-                : "ناموجود"}
-            </span>
-          </button>
-        ))}
-      </div>
+      {data.categories.length > 0 && (
+        <div className="chips">
+          {[{ id: 0, name: "همه" }, ...data.categories].map((c) => (
+            <button
+              key={c.id}
+              className={cat === c.id ? "" : "light"}
+              onClick={() => filter(c.id)}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="grid">{items.map((p) => card(p))}</div>
       {!items.length && (
-        <p>{query ? "محصولی پیدا نشد." : "هنوز محصولی در ویترین نیست."}</p>
+        <p>
+          {query || cat ? "محصولی پیدا نشد." : "هنوز محصولی در ویترین نیست."}
+        </p>
       )}
       {detail && (
         <dialog
@@ -77,28 +281,80 @@ function Shop({ slug }: { slug: string }) {
             بستن ×
           </button>
           <h2>{detail.name}</h2>
-          <div className="gallery">
-            {detail.images.map((i) => (
-              <img
-                key={i.image_path}
-                src={imageUrl(i.image_path)}
-                alt={detail.name}
-              />
+          {detail.images[photo] && (
+            <img
+              className="featured"
+              src={imageUrl(detail.images[photo].image_path)}
+              alt={detail.name}
+            />
+          )}
+          <div className="chips">
+            {detail.images.map((img, i) => (
+              <button
+                className="thumb"
+                key={img.image_path}
+                aria-pressed={i === photo}
+                onClick={() => select(i)}
+              >
+                <img src={imageUrl(img.image_path)} alt={"تصویر " + (i + 1)} />
+              </button>
             ))}
           </div>
           <p>{detail.description}</p>
           {detail.variants.length ? (
             detail.variants.map((v) => (
-              <p key={v.id}>
-                {Object.values(v.options).join(" / ")} ·{" "}
+              <button
+                className="option light"
+                key={v.id}
+                aria-pressed={variant?.id === v.id}
+                onClick={() => {
+                  if (v.stock) pick(v);
+                  select(v.photo ? v.photo - 1 : 0);
+                }}
+              >
+                {v.photo && detail.images[v.photo - 1] && (
+                  <img
+                    alt=""
+                    src={imageUrl(detail.images[v.photo - 1].image_path)}
+                  />
+                )}
+                {Object.entries(v.options)
+                  .map(([k, val]) => k + " " + val)
+                  .join(" / ")}{" "}
+                ·{" "}
+                {v.original_price != null && (
+                  <del>{number(v.original_price)}</del>
+                )}{" "}
                 {v.stock ? number(v.price) + " تومان" : "ناموجود"}
-              </p>
+                {v.stock > 0 && v.special_until && (
+                  <small style={{ display: "block" }}>
+                    فروش ویژه تا {date(v.special_until)}
+                  </small>
+                )}
+              </button>
             ))
           ) : (
             <strong>
+              {detail.discount_price != null && (
+                <del>{number(detail.discount_price)} </del>
+              )}{" "}
               {detail.stock ? number(detail.price) + " تومان" : "ناموجود"}
+              {detail.special_until && (
+                <small style={{ display: "block" }}>
+                  فروش ویژه تا {date(detail.special_until)}
+                </small>
+              )}
             </strong>
           )}
+          <Buy
+            key={detail.id}
+            variant={variant}
+            pick={pick}
+            slug={slug}
+            item={detail}
+            methods={data.shipping_methods ?? []}
+            select={select}
+          />
         </dialog>
       )}
     </>
@@ -106,7 +362,10 @@ function Shop({ slug }: { slug: string }) {
 }
 
 export default function App() {
+  const token = location.pathname.match(/^\/pay\/([a-zA-Z0-9]{48})$/)?.[1];
+  if (token) return <Pay token={token} />;
   const slug = location.pathname.match(/^\/shop\/([\w-]+)/)?.[1];
+  if (!slug && sessionStorage.getItem("seller")) return <Seller />;
   return (
     <main>
       <div className="brand">

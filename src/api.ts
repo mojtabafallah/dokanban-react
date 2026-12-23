@@ -1,21 +1,38 @@
+export type Category = { id: number; name: string };
 export type Product = {
   id: number;
   name: string;
   description: string;
   price: number;
+  sale_price?: number | null;
+  sale_starts_at?: string | null;
+  sale_ends_at?: string | null;
+  special_until?: string;
+  festival_ids?: number[];
   discount_price: number | null;
   stock: number;
+  category_id: number | null;
   revision: number;
   is_available: boolean;
   images: { image_path: string }[];
   variants: {
     id: number;
+    sale_price?: number | null;
+    sale_starts_at?: string | null;
+    sale_ends_at?: string | null;
+    special_until?: string;
+    original_price?: number;
+    photo: number | null;
+    sku: string | null;
     options: Record<string, string>;
     stock: number;
     price: number;
   }[];
 };
 export type Store = {
+  phone?: string;
+  primaryColor?: string;
+  primary_color?: string;
   name: string;
   slug: string;
   mobile: string;
@@ -35,8 +52,9 @@ export async function api<T>(
   path: string,
   method = "GET",
   data?: object,
+  session = "seller",
 ): Promise<T> {
-  const token = sessionStorage.getItem("seller");
+  const token = sessionStorage.getItem(session);
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token && !path.startsWith("public/"))
     headers.Authorization = "Bearer " + token;
@@ -48,17 +66,29 @@ export async function api<T>(
     body: data instanceof FormData ? data : JSON.stringify(data),
   });
   if (response.status === 401 && token) {
-    sessionStorage.removeItem("seller");
+    sessionStorage.removeItem(session);
     location.reload();
   }
   const json = await response.json().catch(() => ({}));
-  if (!response.ok)
-    throw Error(
-      response.status === 403
-        ? "این شماره دسترسی فروشندگی ندارد."
-        : response.status === 404
-          ? "فروشگاه در دسترس نیست."
-          : json.message || "درخواست انجام نشد.",
-    );
+  if (!response.ok) {
+    const trace = response.headers.get("X-Request-ID");
+    const message =
+      response.status >= 500
+        ? "خطای سرور"
+        : response.status === 403
+          ? "این شماره دسترسی فروشندگی ندارد."
+          : response.status === 404
+            ? "فروشگاه در دسترس نیست."
+            : json.message || "درخواست انجام نشد.";
+    throw Error(trace ? message + " — کد پیگیری " + trace : message);
+  }
   return json;
+}
+
+export function date(value: string) {
+  return new Date(value).toLocaleString("fa-IR-u-ca-persian", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Tehran",
+  });
 }

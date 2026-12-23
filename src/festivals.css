@@ -1,0 +1,70 @@
+.festival-launch,
+.festival-row {
+  margin-block: 12px;
+}
+.festival-options {
+  max-height: 210px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px;
+}
+.festival-options label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  cursor: pointer;
+}
+.festival-options input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+.festival {
+  background: linear-gradient(125deg, var(--soft), var(--surface));
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  padding: 16px;
+  margin-block: 22px;
+  overflow-wrap: anywhere;
+}
+.festival .row {
+  margin: 0 0 10px;
+}
+.festival small,
+.festival del {
+  color: var(--muted);
+}
+.festival p {
+  white-space: pre-line;
+  margin-bottom: 8px;
+}
+.festival b {
+  color: var(--accent);
+}
+.festival-track {
+  display: flex;
+  gap: 12px;
+  scroll-snap-type: x mandatory;
+  overflow-x: auto;
+  padding-block: 12px;
+  scrollbar-width: thin;
+}
+.festival-track .card {
+  flex: 0 0 clamp(146px, 43vw, 205px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.festival .grid {
+  margin-block: 14px;
+}
+.festival .card {
+  height: auto;
+}
+.festival .card strong {
+  white-space: normal;
+}
+.festival .card del {
+  font-size: 0.85em;
+}

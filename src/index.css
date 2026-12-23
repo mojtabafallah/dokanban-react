@@ -1,3 +1,62 @@
+:root {
+  --primary: #076c60;
+  --on-primary: white;
+  --accent: #075e56;
+}
+:root,
+.themeEditor {
+  --soft: color-mix(in srgb, var(--primary) 10%, white);
+  --surface: color-mix(in srgb, var(--primary) 3%, #fafafa);
+  --ink: color-mix(in srgb, var(--accent) 25%, #20242a);
+  --muted: color-mix(in srgb, var(--accent) 15%, #59606b);
+  --line: color-mix(in srgb, var(--primary) 12%, #e7e9ed);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.appearance {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.appearance span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 1px #0002;
+}
+.sample {
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 18px;
+  border-radius: 16px;
+  display: grid;
+  gap: 6px;
+}
+.sample strong {
+  font-size: 20px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.swatches button {
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #0001;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.themeEditor input[type="color"] {
+  height: 48px;
+  cursor: pointer;
+  padding: 3px;
+}
 @font-face {
   font-family: Yekan;
   src: url("/fonts/iranyekan/regular.woff");
@@ -12,8 +71,8 @@
 }
 body {
   margin: 0;
-  background: #f5f7f5;
-  color: #182f2c;
+  background: var(--surface);
+  color: var(--ink);
   font:
     15px/1.85 Yekan,
     Tahoma,
@@ -40,7 +99,7 @@ main {
 i {
   width: 24px;
   height: 24px;
-  border: 6px solid #08786a;
+  border: 6px solid var(--primary);
   border-radius: 6px 6px 12px 12px;
   transform: rotate(-8deg);
 }
@@ -57,11 +116,11 @@ h2 {
 }
 p {
   margin: 14px 0;
-  color: #526762;
+  color: var(--muted);
 }
 .hero {
-  background: #123d38;
-  color: white;
+  background: var(--primary);
+  color: var(--on-primary);
   padding: clamp(20px, 4vw, 48px);
   border-radius: 24px;
 }
@@ -77,8 +136,8 @@ p {
   overflow-wrap: anywhere;
 }
 .hero .button {
-  background: #d6fa89;
-  color: #143731;
+  background: var(--soft);
+  color: var(--ink);
 }
 button,
 .button,
@@ -91,8 +150,8 @@ textarea {
 }
 button,
 .button {
-  background: #076c60;
-  color: white;
+  background: var(--primary);
+  color: var(--on-primary);
   cursor: pointer;
   font-weight: bold;
 }
@@ -104,19 +163,19 @@ button:disabled {
   opacity: 0.6;
 }
 a {
-  color: #057164;
+  color: var(--accent);
   text-decoration: none;
 }
 input:not([type="checkbox"]),
 textarea {
   width: 100%;
   background: white;
-  border: 1px solid #d5dfdc;
+  border: 1px solid var(--line);
   display: block;
   min-width: 0;
 }
 input[type="checkbox"] {
-  accent-color: #076c60;
+  accent-color: var(--accent);
   width: 18px;
   height: 18px;
   vertical-align: middle;
@@ -130,8 +189,8 @@ label:has([type="checkbox"]) {
   display: block;
 }
 .light {
-  background: #e5f1ee;
-  color: #086456;
+  background: var(--soft);
+  color: var(--accent);
 }
 .danger,
 [role="alert"] {
@@ -147,7 +206,7 @@ article,
 .card,
 dialog {
   background: white;
-  border: 1px solid #e1e9e5;
+  border: 1px solid var(--line);
   border-radius: 20px;
   padding: 18px;
   color: inherit;
@@ -176,7 +235,7 @@ article div:not(.photo) {
   overflow-wrap: anywhere;
 }
 .card span {
-  color: #076c60;
+  color: var(--accent);
   margin-top: auto;
 }
 .photo {
@@ -188,8 +247,8 @@ article div:not(.photo) {
 .blank {
   display: grid;
   place-items: center;
-  background: #e4efe8;
-  color: #287369;
+  background: var(--soft);
+  color: var(--accent);
   font-size: 32px;
 }
 article .photo {
@@ -244,4 +303,231 @@ dialog::backdrop {
   button {
     padding: 10px 12px;
   }
+}
+
+.editor {
+  max-height: 94dvh;
+  padding: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.editor form,
+.editor form > * {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor .pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.editor input,
+.editor select,
+.editor textarea {
+  font-size: 16px;
+  padding: 10px;
+}
+.editor select {
+  min-width: 0;
+  flex: 1;
+  background: white;
+  font-family: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.line,
+.chips,
+.option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0;
+}
+.line strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.line button {
+  white-space: nowrap;
+}
+.chips {
+  flex-wrap: wrap;
+}
+.chips button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.variant {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 12px;
+}
+.variant .pair {
+  margin: 12px 0;
+}
+.pick {
+  overflow: hidden;
+  position: relative;
+  background: var(--soft);
+  color: var(--accent);
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pick:focus-within {
+  outline: 2px solid teal;
+}
+.tile,
+.thumb {
+  position: relative;
+  width: 65px;
+  height: 65px;
+  padding: 0;
+  background: white;
+  border-radius: 10px;
+}
+.tile img,
+.thumb img,
+.option img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.tile button {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  background: var(--primary);
+}
+.thumb[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.featured {
+  width: 100%;
+  height: 32vh;
+  object-fit: contain;
+}
+.option {
+  width: 100%;
+  text-align: right;
+}
+.option img {
+  width: 52px;
+  height: 52px;
+}
+.editor footer {
+  position: sticky;
+  bottom: -18px;
+  background: white;
+  padding: 10px 0;
+  z-index: 1;
+}
+.editor footer button {
+  width: 100%;
+}
+.editor [role="alert"] {
+  max-height: 15vh;
+  overflow: auto;
+}
+@media (max-width: 540px) {
+  .editor {
+    width: 100%;
+    max-width: 100%;
+    max-height: 96dvh;
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .editor button {
+    font-size: 14px;
+  }
+}
+
+.waiting {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: 12px;
+}
+
+.commerce .variant,
+.commerce form,
+form.commerce {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.commerce select {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  background: white;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.commerce .pair {
+  grid-template-columns: 1fr 1fr;
+}
+.commerce input {
+  min-width: 0;
+  max-width: 100%;
+}
+.commerce form,
+form.commerce {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.option[aria-pressed="true"] {
+  outline: 2px solid var(--primary);
+}
+
+.closedShop {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  width: min(100%, 480px);
+  margin: 7vh auto;
+  padding: clamp(20px, 5vw, 36px);
+  overflow-wrap: anywhere;
+}
+.closedShop > svg,
+.closedShop > strong {
+  color: var(--accent);
+}
+.closedShop img {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  object-fit: cover;
+}
+.closedShop h1 {
+  font-size: clamp(20px, 4vw, 25px);
+}
+.closedShop p {
+  color: var(--muted);
+}
+.closedShop .button,
+.closedShop button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  width: 100%;
+  text-decoration: none;
 }

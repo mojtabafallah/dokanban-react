@@ -11,6 +11,7 @@
     "publish:local": "tsc -b && vite build --outDir ../dokban-laravel/public/store-ui"
   },
   "dependencies": {
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
