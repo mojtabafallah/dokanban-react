@@ -51,7 +51,7 @@
   padding-block: 12px;
   scrollbar-width: thin;
 }
-.festival-track .card {
+.festival-track .productTile {
   flex: 0 0 clamp(146px, 43vw, 205px);
   min-width: 0;
   scroll-snap-align: start;

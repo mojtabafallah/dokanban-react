@@ -8,7 +8,7 @@
   --soft: color-mix(in srgb, var(--primary) 10%, white);
   --surface: color-mix(in srgb, var(--primary) 3%, #fafafa);
   --ink: color-mix(in srgb, var(--accent) 25%, #20242a);
-  --muted: color-mix(in srgb, var(--accent) 15%, #59606b);
+  --muted: color-mix(in srgb, var(--accent) 15%, #505865);
   --line: color-mix(in srgb, var(--primary) 12%, #e7e9ed);
 }
 :focus-visible {
@@ -116,7 +116,6 @@ h2 {
 }
 p {
   margin: 14px 0;
-  color: var(--muted);
 }
 .hero {
   background: var(--primary);
@@ -155,12 +154,17 @@ button,
   cursor: pointer;
   font-weight: bold;
 }
-button:hover,
-.button:hover {
-  filter: brightness(0.94);
+@media (hover: hover) {
+  button:enabled:hover,
+  .button:hover {
+    filter: drop-shadow(0 2px 3px #16213420);
+  }
 }
 button:disabled {
-  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--soft);
+  color: var(--muted);
+  border-color: var(--line);
 }
 a {
   color: var(--accent);
@@ -170,9 +174,15 @@ input:not([type="checkbox"]),
 textarea {
   width: 100%;
   background: white;
+  color: var(--ink);
   border: 1px solid var(--line);
   display: block;
   min-width: 0;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 input[type="checkbox"] {
   accent-color: var(--accent);
@@ -209,7 +219,7 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 18px;
-  color: inherit;
+  color: var(--ink);
 }
 article.row {
   margin: 10px 0;
@@ -330,6 +340,7 @@ dialog::backdrop {
   min-width: 0;
   flex: 1;
   background: white;
+  color: var(--ink);
   font-family: inherit;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -390,6 +401,7 @@ dialog::backdrop {
   height: 65px;
   padding: 0;
   background: white;
+  color: var(--ink);
   border-radius: 10px;
 }
 .tile img,
@@ -451,16 +463,6 @@ dialog::backdrop {
   .editor button {
     font-size: 14px;
   }
-}
-
-.waiting {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  padding: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
-  border-radius: 12px;
 }
 
 .commerce .variant,

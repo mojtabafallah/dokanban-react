@@ -7,7 +7,7 @@ export default defineConfig(({ command }) => ({
   publicDir: false,
   server: {
     proxy: Object.fromEntries(
-      ["/api", "/storage", "/fonts"].map((path) => [
+      ["/api", "/storage", "/fonts", "/brand"].map((path) => [
         path,
         "http://127.0.0.1:8000",
       ]),

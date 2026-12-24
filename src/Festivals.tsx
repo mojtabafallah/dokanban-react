@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, number, date, type Product, type Category } from "./api";
 import { PersianDate } from "./PersianDate";
@@ -270,7 +271,7 @@ export function Festivals({
           <button disabled={busy}>ذخیره جشنواره</button>
         </form>
       )}
-      {busy && <p>در حال انجام…</p>}
+      {busy && <Loader label="دریافت جشنواره‌ها" />}
       {error && <p role="alert">{error}</p>}
     </div>
   );

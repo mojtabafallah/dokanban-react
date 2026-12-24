@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
 import { api, date, number } from "./api";
 import { Pager } from "./Pager";
@@ -68,7 +69,7 @@ export function Subscriptions() {
       clearInterval(timer);
     };
   }, [page, revision]);
-  if (!data) return <p role="status">{error || "در حال دریافت اشتراک…"}</p>;
+  if (!data) return error ? <p role="alert">{error}</p> : <Loader label="دریافت اشتراک" />;
   const { offer, balance } = data;
   async function buy(wallet: boolean) {
     if (

@@ -1,4 +1,10 @@
 import { ProductChat } from "./ProductChat";
+import { Loader } from "./Loader";
+import { LoadingLogo } from "./loadingLogo";
+import { StoryManager } from "./Stories";
+import { CommentInbox } from "./Explore";
+import { lazy, Suspense } from "react";
+const StoreLocation = lazy(() => import("./Nearby").then(m => ({ default: m.StoreLocation })));
 import { BulkPrices } from "./BulkPrices";
 import { PaymentLinks } from "./PaymentLinks";
 import { Subscriptions } from "./Subscriptions";
@@ -92,7 +98,7 @@ function Login() {
       )}
       {error && <p role="alert">{error}</p>}
       <button disabled={busy}>
-        {busy ? "لطفاً صبر کنید…" : sent ? "ورود به فروشگاه" : "دریافت کد ورود"}
+        {busy ? <Loader size="compact" label="ورود به فروشگاه" /> : sent ? "ورود به فروشگاه" : "دریافت کد ورود"}
       </button>
       {sent && (
         <button
@@ -162,9 +168,9 @@ function Products() {
       setBusy(false);
     }
   }
-  if (!store) return <main>{error || "دریافت اطلاعات فروشگاه…"}</main>;
+  if (!store) return error ? <main role="alert">{error}</main> : <Loader size="full" label="دریافت فروشگاه" />;
   return (
-    <>
+    <LoadingLogo.Provider value={store.logo_url}>
       <Panel
         store={store}
         add={() => {
@@ -174,6 +180,10 @@ function Products() {
       >
         {(page, count) => {
           switch (page) {
+            case "stories":
+              return <StoryManager slug={store.slug} products={items} />;
+            case "comments":
+              return <CommentInbox />;
             case "chats":
               return (
                 <ProductChat
@@ -283,7 +293,7 @@ function Products() {
           error={error}
         />
       )}{" "}
-    </>
+    </LoadingLogo.Provider>
   );
 }
 
@@ -364,6 +374,9 @@ function Profile({
           defaultValue={store.address ?? ""}
         />
       </label>
+      <Suspense fallback={<Loader label="دریافت تنظیمات موقعیت" />}>
+        <StoreLocation url={store.map_url} />
+      </Suspense>
       <h2>درخواست مشتریان</h2>
       <label>
         <input

@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
 import { api, number, date } from "./api";
 type Bill = {
@@ -25,7 +26,7 @@ export function Pay({ token }: { token: string }) {
         style={{ marginInline: "auto", overflowWrap: "anywhere" }}
       >
         <div className="brand">
-          <i />
+          <img src="/brand/dokban.svg" width="44" height="44" alt="" />
           دکان‌بان
         </div>
         {bill ? (
@@ -65,7 +66,7 @@ export function Pay({ token }: { token: string }) {
             )}
           </>
         ) : (
-          !error && "در حال بررسی…"
+          !error && <Loader size="full" label="بررسی پرداخت" />
         )}
         {error && <p role="alert">{error}</p>}
       </article>

@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, number } from "./api";
 import { date } from "./api";
@@ -242,7 +243,7 @@ export function Tickets({ initial }: { initial?: number }) {
                 />
               </label>
               <button disabled={busy}>
-                {busy ? "در حال ارسال…" : id ? "ارسال پاسخ" : "ثبت تیکت"}
+                {busy ? <Loader size="compact" label="ارسال تیکت" /> : id ? "ارسال پاسخ" : "ثبت تیکت"}
               </button>
             </form>
           )}

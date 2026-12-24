@@ -1,7 +1,9 @@
+import { Loader } from "./Loader";
 import { useChatCount } from "./useChatCount";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LayoutDashboard,
+  CirclePlus,
   Package,
   Layers,
   ShoppingBag,
@@ -34,7 +36,9 @@ import "./panel.css";
 
 const pages = {
   home: ["پیشخوان", LayoutDashboard],
+  stories: ["استوری‌ها", CirclePlus],
   chats: ["پیام‌های مشتریان", MessageCircle],
+  comments: ["نظرات محصولات", MessagesSquare],
   orders: ["سفارش‌ها", ShoppingBag],
   products: ["محصولات", Package],
   bulk: ["ویرایش گروهی محصولات", SlidersHorizontal],
@@ -107,7 +111,7 @@ export function Panel({
   const menu = (
     <nav aria-label="مدیریت فروشگاه">
       <div className="brand">
-        <i />
+        <img src="/brand/dokban.svg" width="44" height="44" alt="" />
         دکان‌بان
         <button
           className="mobileOnly"
@@ -249,7 +253,7 @@ function Dashboard() {
     };
   }, [days]);
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p role="status">دریافت آمار فروشگاه…</p>;
+  if (!data) return <Loader label="دریافت آمار فروشگاه" />;
   return (
     <div className="overview">
       <div className="period">

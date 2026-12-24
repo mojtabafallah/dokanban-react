@@ -1,0 +1,75 @@
+﻿.nearby { max-width: 900px; margin-top: 12px; }
+.nearby > header, .nearList header, .nearList a, .nearList button, .placeActions,
+.rangeOptions, .locate, .locate button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nearby > header { margin-bottom: 12px; }
+.nearby > header a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.nearby > header a:last-child { margin-inline-start: auto; padding: 0 15px; font-size: 13px; }
+.nearby h1 { font-size: 22px; }
+.nearby h2 { font-size: 18px; margin: 20px 0 10px; }
+.locationBox, .shopLocation {
+  margin-top: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 20px;
+}
+.shopLocation { min-width: 0; }
+.shopLocation summary { cursor: pointer; color: var(--accent); margin: 12px 0; }
+.locate { flex-wrap: wrap; }
+.locate button, .placeActions button, .rangeOptions button, .clearLocation {
+  font-size: 13px;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.locate small, .locationBox small, .shopLocation small { display: block; color: var(--muted); font-size: 12px; }
+.shopLocation .locate { margin-top: 10px; }
+.locationBox p { margin-block: 10px; font-size: 13px; }
+.nearMap {
+  width: 100%;
+  height: clamp(240px, 34dvh, 360px);
+  border-radius: 14px;
+  margin-block: 10px;
+  isolation: isolate;
+  font-family: Yekan, sans-serif;
+}
+.nearMap .leaflet-tooltip { font-family: inherit; }
+.nearMap .leaflet-control-attribution { font: 10px/1.5 sans-serif; }
+.nearMap .shopMarker {
+  display: grid;
+  place-items: center;
+  background: #007560;
+  color: white;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 1px 9px #0004;
+}
+.nearMap .shopMarker.estimated { background: #aa530f; border-style: dashed; }
+.rangeOptions { overflow-x: auto; padding-block: 5px; }
+.rangeOptions button { flex: none; border-radius: 24px; }
+.clearLocation { margin-top: 6px; }
+.nearList { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(345px,100%),1fr)); gap: 12px; margin-top: 10px; }
+.nearList article { display: flex; flex-direction: column; gap: 10px; padding: 15px; overflow-wrap: anywhere; }
+.nearList article.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+.nearList header img { width: 48px; height: 48px; border-radius: 14px; object-fit: cover; }
+.nearList header small { display: block; color: var(--muted); }
+.nearList header b { margin-inline-start: auto; color: var(--accent); font-size: 13px; flex: none; }
+.nearList p { font-size: 14px; }
+.nearList a { justify-content: center; min-height: 44px; font-size: 14px; }
+.nearList > article > .button { margin-top: auto; }
+.placeActions { flex-wrap: wrap; justify-content: space-between; }
+@media (max-width: 600px) {
+  .locate button { width: 100%; justify-content: center; }
+  .nearby .shopSearch input { font-size: 16px; }
+}

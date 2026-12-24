@@ -1,0 +1,156 @@
+﻿.explorePage { max-width: 1080px; margin-top: 12px; }
+.explorePage > header, .explorePage h2, .exploreSheet > header,
+.discoverStore, .exploreGrid footer, .exploreGrid button, .reviewList button,
+.reviewList section > div, .reviewPages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.explorePage > header { margin-bottom: 14px; }
+.explorePage > header img { margin-inline-start: auto; }
+.explorePage > header a, .exploreSheet > header button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.explorePage h1 { font-size: 23px; }
+.explorePage h2 { font-size: 17px; margin: 22px 0 12px; }
+.explorePage h2 svg { color: var(--accent); }
+.exploreGrid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(222px, 1fr));
+}
+.exploreGrid article {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 0;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 16px #132f2408;
+}
+.discoverProduct { display: grid; gap: 6px; flex: 1; align-content: start; font-weight: bold; }
+.discoverProduct strong { color: var(--ink); margin-top: 5px; }
+.discoverProduct strong, .discoverProduct span, .discoverStore { padding-inline: 5px; }
+.discoverProduct img, .discoverProduct .blank {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.discoverStore { color: var(--muted); min-height: 44px; font-size: 13px; gap: 5px; }
+.discoverStore svg { flex: none; }
+.discoverStore svg:last-child { margin-inline-start: auto; }
+.exploreGrid footer { border-top: 1px solid var(--line); gap: 0; }
+.exploreGrid footer button {
+  background: transparent;
+  color: var(--ink);
+  flex: 1;
+  min-height: 46px;
+  justify-content: center;
+  padding: 0;
+}
+.exploreGrid footer button:active { background: var(--soft); }
+.exploreGrid footer button[aria-pressed=true] { color: #ce2450; }
+.moreProducts { display: block; margin: 22px auto; }
+.explorePage > p { text-align: center; padding: 32px 0; }
+body:has(.exploreSheet[open]) { overflow: hidden; }
+dialog.exploreSheet {
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+  padding: 0 18px 18px;
+  overflow-wrap: anywhere;
+}
+.exploreSheet > header {
+  position: sticky;
+  top: 0;
+  background: white;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.exploreSheet form { gap: 8px; padding: 16px 0; }
+.exploreSheet .reviewList { max-height: 40dvh; overflow-y: auto; }
+.reviewList section { padding-block: 14px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.reviewList small { margin-inline-start: 10px; color: var(--muted); }
+.reviewList p { white-space: pre-wrap; margin: 10px 0; }
+.reviewList button { padding: 8px 12px; font-size: 13px; min-height: 44px; }
+.reviewPages { justify-content: center; margin-top: 10px; }
+@media (max-width: 620px) {
+  .exploreGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 13px; }
+  .exploreGrid article:only-child { grid-column: 1 / -1; font-size: 16px; }
+  .exploreGrid article:only-child img { height: 36dvh; object-fit: contain; background: var(--surface); }
+  dialog.exploreSheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .exploreSheet textarea, .exploreSheet input { font-size: 16px; }
+}
+button.followShop {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  justify-content: center;
+}
+button.followShop[aria-pressed=true] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.shopIdentity .followShop {
+  margin-top: 4px;
+  background: white;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 5px 10px;
+}
+.exploreGrid .followShop { width: 100%; margin-bottom: 8px; }
+.feedTabs {
+  display: flex;
+  padding: 4px;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  margin: 12px 0;
+}
+.feedTabs a {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  padding: 9px 0;
+  color: var(--muted);
+  border-radius: 12px;
+}
+.feedTabs a[aria-current] { background: var(--primary); color: var(--on-primary); }
+.followList, .explorePage > .chatLogin {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.followList summary { cursor: pointer; color: var(--accent); }
+.followList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.followList button { flex: none; }

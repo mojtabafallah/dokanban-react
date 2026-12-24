@@ -1,4 +1,6 @@
+import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { api } from "./api";
 import { Wallet } from "./Wallet";
 import { Tickets } from "./Tickets";
@@ -10,6 +12,7 @@ type Notice = {
   id: string;
   title: string;
   body: string;
+  html?: string | null;
   created_at: string;
   read: boolean;
   ticket_id?: number;
@@ -60,7 +63,7 @@ function Inbox({
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      {!data && !error && <p>دریافت اعلان‌ها…</p>}
+      {!data && !error && <Loader label="دریافت اعلان‌ها" />}
       {data && !data.items.length && <p>هنوز اعلانی ندارید.</p>}
       {data?.items.map((i) => (
         <section className={"note " + (i.read ? "" : "unread")} key={i.id}>
@@ -68,7 +71,24 @@ function Inbox({
             {date(i.created_at)} {!i.read && " · جدید"}
           </small>
           <h3>{i.title}</h3>
-          <p>{i.body}</p>
+          {i.html ? (
+            <div
+              className="announcementContent"
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(i.html, {
+                  ALLOWED_TAGS: [
+                    "p", "br", "strong", "em", "u", "s", "sub", "sup", "b", "i",
+                    "h2", "h3", "ul", "ol", "li", "blockquote", "a", "img",
+                    "table", "thead", "tbody", "tfoot", "tr", "th", "td",
+                  ],
+                  ALLOWED_ATTR: ["href", "rel", "src", "alt", "colspan", "rowspan"],
+                  ALLOW_DATA_ATTR: false,
+                }),
+              }}
+            />
+          ) : (
+            <p>{i.body}</p>
+          )}
           <div className="chips">
             {i.chat_id && (
               <button

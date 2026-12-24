@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
 import { api, date, digits, number } from "./api";
 import { Pager } from "./Pager";
@@ -149,6 +150,7 @@ export function Orders() {
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {!data && !error && <Loader label="دریافت سفارش‌ها" />}
       {data && !data.data.length && <p>سفارشی پیدا نشد.</p>}
       {data?.data.map((o) => (
         <section className="note" key={o.id}>

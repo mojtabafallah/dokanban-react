@@ -1,0 +1,121 @@
+﻿.storyStrip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 14px 3px 4px;
+  scrollbar-width: thin;
+}
+.storyStrip > button {
+  flex: none;
+  width: 80px;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+}
+.storyStrip > button img {
+  display: block;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  object-fit: cover;
+  padding: 3px;
+  margin: 0 auto 5px;
+  border: 3px solid var(--accent);
+  background: white;
+}
+.storyStrip > button span {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.storyManager {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(320px,100%),1fr));
+  align-items: start;
+  gap: 24px;
+}
+.storyManager form, .storyManager section { min-width: 0; }
+.storyManager p { margin: 0; font-size: 14px; }
+.storyManager .storyUpload {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 20px 10px;
+  min-height: 165px;
+  border: 2px dashed var(--accent);
+  color: var(--accent);
+  border-radius: 18px;
+  background: var(--soft);
+}
+.storyUpload span { display: flex; align-items: center; gap: 8px; font-weight: bold; }
+.storyUpload img { width: 100%; max-height: 280px; object-fit: contain; }
+.storyUpload input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.storyUpload:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.activeStory, .activeStory button { display: flex; align-items: center; gap: 10px; }
+.activeStory { border-bottom: 1px solid var(--line); padding-block: 12px; }
+.activeStory button:first-child { flex: 1; background: transparent; padding: 0; min-width: 0; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
+.activeStory img { width: 56px; height: 74px; object-fit: cover; border-radius: 10px; }
+.activeStory small { display: block; color: var(--muted); font-weight: normal; }
+body:has(.storyViewer[open]) { overflow: hidden; }
+dialog.storyViewer[open] {
+  margin: auto;
+  width: min(440px,100vw);
+  height: min(840px,100dvh);
+  max-width: 100vw;
+  max-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  padding: max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));
+  border: 0;
+  background: #101317;
+  color: white;
+  overflow: hidden;
+}
+.storyViewer::backdrop { background: #040609df; }
+.storyProgress, .storyViewer header, .storyViewer footer a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px;
+}
+.storyProgress span { flex: 1; height: 3px; border-radius: 3px; overflow: hidden; background: #ffffff52; }
+.storyProgress i {
+  display: block;
+  border: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: white;
+  transform-origin: right;
+  transform: scaleX(0);
+}
+.storyProgress .complete { transform: scaleX(1); }
+.storyProgress .running { animation: storyTime 8s linear forwards; }
+@keyframes storyTime { to { transform: scaleX(1); } }
+.storyViewer header { padding-block: 8px; }
+.storyViewer header strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.storyViewer button {
+  display: grid;
+  place-items: center;
+  background: #000a;
+  color: white;
+  padding: 0;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+.storyPhoto { position: relative; display: grid; place-items: center; min-height: 0; grid-template-rows: minmax(0,1fr); }
+.storyPhoto img { width: 100%; height: 100%; object-fit: contain; }
+.storyPhoto button { position: absolute; top: 50%; transform: translateY(-50%); }
+.storyPrev { right: 8px; }
+.storyNext { left: 8px; }
+.storyViewer footer { position: static; background: #101317; padding: 10px 16px 0; }
+.storyViewer footer p { margin: 0 0 10px; max-height: 20dvh; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; color: white; }
+.storyViewer footer a { background: white; color: #14171b; font-weight: bold; border-radius: 14px; min-height: 46px; justify-content: center; overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  dialog.storyViewer { border-radius: 0; }
+}

@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, date, digits, number } from "./api";
 import { PriceInput } from "./PriceInput";
@@ -93,7 +94,7 @@ export function PaymentLinks() {
       pick(link.id);
     });
   }
-  if (!data) return <p>{error || "در حال دریافت اطلاعات…"}</p>;
+  if (!data) return error ? <p role="alert">{error}</p> : <Loader label="دریافت اطلاعات" />;
   const active = data.history.find((l) => l.id === chosen);
   return (
     <div className="account editor">

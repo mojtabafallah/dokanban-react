@@ -1,28 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { api, type Store } from "./api";
 
-export const validColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
-
-export function palette(color: string) {
-  const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  function luminance(channels: number[]) {
-    return channels.reduce((sum, c, i) => {
-      const v = c / 255;
-      return (
-        sum +
-        [0.2126, 0.7152, 0.0722][i] *
-          (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
-      );
-    }, 0);
-  }
-  let ink = rgb;
-  while (luminance(ink) > 0.125) ink = ink.map((c) => Math.floor(c * 0.9));
-  return {
-    "--primary": color,
-    "--on-primary": luminance(rgb) > 0.179 ? "#000000" : "#ffffff",
-    "--accent": "rgb(" + ink.join(",") + ")",
-  };
-}
+import { palette, validColor } from "./palette";
+export { palette, validColor } from "./palette";
 
 export function useStoreTheme(store?: Store) {
   const [override, change] = useState<string>();

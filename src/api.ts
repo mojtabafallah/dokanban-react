@@ -1,5 +1,7 @@
 export type Category = { id: number; name: string };
 export type Product = {
+  likes?: number;
+  comments?: number;
   id: number;
   name: string;
   description: string;
@@ -31,6 +33,8 @@ export type Product = {
   }[];
 };
 export type Store = {
+  logo_url?: string | null;
+  map_url?: string | null;
   chat_away?: boolean;
   chat_sms?: boolean;
   chat_sms_ready?: boolean;

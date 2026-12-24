@@ -21,7 +21,11 @@ type Row = {
   units: number;
   revenue: number;
 };
-type Report = { scans: number; products: Row[] };
+type Report = {
+  scans: number;
+  products: Row[];
+  misses: { term: string; count: number; latest: string }[];
+};
 function exportRows(rows: Row[], period: string) {
   const lines = [
     [
@@ -139,6 +143,19 @@ function Stats() {
         report && (
           <>
             <p>ورود به ویترین از لینک QR · {number(report.scans)}</p>
+            <details className="missReport" open>
+              <summary>جستجوهای بی‌نتیجه · {number(report.misses.length)} عبارت</summary>
+              {!report.misses.length && <p>در این بازه جستجوی بی‌نتیجه ثبت نشده است.</p>}
+              <div>
+                {report.misses.map(m => (
+                  <div key={m.term}>
+                    <bdi>{m.term}</bdi>
+                    <strong>{number(m.count)} بار</strong>
+                    <small>آخرین جستجو · {date(m.latest)}</small>
+                  </div>
+                ))}
+              </div>
+            </details>
             <input
               type="search"
               placeholder="جستجوی محصول"

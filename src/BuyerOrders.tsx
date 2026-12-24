@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
 import { Package, RefreshCw, X } from "lucide-react";
 import { api, date, number } from "./api";
@@ -143,7 +144,7 @@ function History({
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
-      {!data && !error && <p>در حال دریافت سفارش‌ها…</p>}
+      {!data && !error && <Loader label="دریافت سفارش‌ها" />}
       {data && !data.orders.length && (
         <p>هنوز با این شماره در این فروشگاه سفارشی ثبت نکرده‌اید.</p>
       )}

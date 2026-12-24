@@ -63,8 +63,9 @@
 .sh-grid [aria-current="date"] {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-.sh-picker button:hover {
+.sh-picker button:where(:enabled:hover:not(.sh-ok, [aria-pressed="true"])) {
   background: var(--soft);
+  color: var(--accent);
 }
 .sh-grid button[aria-pressed="true"],
 .sh-picker .sh-ok {

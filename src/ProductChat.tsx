@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { Send, MessageCircle, ArrowRight, X } from "lucide-react";
 import { api, date, digits, number } from "./api";
@@ -19,7 +20,7 @@ type Message = {
   body: string;
 };
 type Batch = { away?: boolean; messages: Message[]; more: boolean };
-type Topic = { id: number; name: string };
+type Topic = { id: number; name: string; draft?: string };
 type Props = {
   slug?: string;
   initial?: Topic;
@@ -30,8 +31,14 @@ type Props = {
 export function ChatLogin({
   login,
   orders,
+  favorites,
+  explore,
+  follow,
 }: {
+  follow?: boolean;
   orders?: boolean;
+  favorites?: boolean;
+  explore?: boolean;
   login: (value: string) => void;
 }) {
   const [phone, set] = useState("");
@@ -66,7 +73,13 @@ export function ChatLogin({
   return (
     <form onSubmit={submit} className="chatLogin">
       <p>
-        {orders ? (
+        {follow ? (
+          "برای دنبال کردن فروشگاه‌ها و دیدن تازه‌ترین محصولات و استوری‌هایشان، شماره موبایلت را تأیید کن."
+        ) : explore ? (
+          "برای لایک یا ثبت نظر، شماره موبایل خود را تأیید کنید. شماره شما نمایش داده نمی‌شود."
+        ) : favorites ? (
+          "با تأیید شماره، علاقه‌مندی‌های این مرورگر به فهرست حسابت اضافه می‌شوند."
+        ) : orders ? (
           "برای دیدن سفارش‌ها، همان شماره‌ای را که با آن خرید کرده‌اید تأیید کنید."
         ) : (
           <>
@@ -195,13 +208,14 @@ export function ProductChat({ slug, initial, close, token, login }: Props) {
       ) : topic ? (
         <Conversation
           key={topic.id}
+          draft={topic.draft}
           path={path + "/" + topic.id}
           session={session}
         />
       ) : (
         <div className="chatList">
           {error && <p role="alert">{error}</p>}
-          {!list && !error && <p>دریافت پیام‌ها…</p>}
+          {!list && !error && <Loader label="دریافت پیام‌ها" />}
           {list && !list.data.length && (
             <div className="chatBlank">
               <MessageCircle size={36} />
@@ -245,11 +259,11 @@ export function ProductChat({ slug, initial, close, token, login }: Props) {
     content
   );
 }
-function Conversation({ path, session }: { path: string; session: string }) {
+function Conversation({ path, session, draft }: { path: string; session: string; draft?: string }) {
   const [messages, set] = useState<Message[]>([]);
   const [loaded, ready] = useState(false);
   const [more, older] = useState(false);
-  const [text, write] = useState("");
+  const [text, write] = useState(draft ?? "");
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
   const [offline, fail] = useState("");
@@ -384,6 +398,7 @@ function Conversation({ path, session }: { path: string; session: string }) {
             پیام‌های قبلی
           </button>
         )}
+        {!loaded && !offline && <Loader label="دریافت پیام‌ها" />}
         {loaded && !messages.length && (
           <div className="chatBlank">
             <MessageCircle size={36} />

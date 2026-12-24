@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useState, type CSSProperties } from "react";
 import { api, type Store } from "./api";
 import { palette, validColor } from "./theme";
@@ -116,7 +117,7 @@ export function StoreColor({
             {error && <p role="alert">{error}</p>}
             <div className="pair">
               <button disabled={busy || !validColor(draft)}>
-                {busy ? "در حال ذخیره…" : "ذخیره رنگ"}
+                {busy ? <Loader size="compact" label="ذخیره رنگ" /> : "ذخیره رنگ"}
               </button>
               <button
                 type="button"

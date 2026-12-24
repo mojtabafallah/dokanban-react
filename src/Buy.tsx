@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useState, useRef, type FormEvent } from "react";
 import {
   ShoppingBag,
@@ -602,7 +603,7 @@ export function Buy({
                 }
               >
                 {busy
-                  ? "در حال بررسی…"
+                  ? <Loader size="compact" label="بررسی سبد خرید" />
                   : !token
                     ? sent
                       ? "تأیید و محاسبه سبد"

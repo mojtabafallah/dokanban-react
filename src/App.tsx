@@ -1,7 +1,18 @@
 import { BuyerOrders } from "./BuyerOrders";
-import { ProductChat } from "./ProductChat";
+import { Loader } from "./Loader";
+import { LoadingLogo } from "./loadingLogo";
+import { StoryStrip } from "./Stories";
+import { ChatLogin, ProductChat } from "./ProductChat";
+import { useFavorites } from "./useFavorites";
+import { Bookmark, Compass, MapPin } from "lucide-react";
+import { useProductSocial } from "./useProductSocial";
+import { lazy, Suspense } from "react";
+const Nearby = lazy(() => import("./Nearby"));
+import { Explore } from "./Explore";
+import { useFollowing } from "./useFollowing";
 import { useChatCount } from "./useChatCount";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, MessageSquarePlus, Search, ChevronLeft, X } from "lucide-react";
+import "./storefront.css";
 import { useCart } from "./cart";
 import { ShoppingBag } from "lucide-react";
 import { SaleCountdown } from "./SaleCountdown";
@@ -15,7 +26,8 @@ import { saving } from "./saving";
 import { date } from "./api";
 import { useStoreTheme } from "./theme";
 import { Buy, type Shipping } from "./Buy";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
+import { indexCatalog, searchCatalog, normalizeSearch } from "./catalogSearch";
 import {
   api,
   imageUrl,
@@ -47,7 +59,8 @@ function Shop({ slug }: { slug: string }) {
   const cart = useCart(slug);
   const [tracking, track] = useState<number | null>(null);
   const [buyer, login] = useState(sessionStorage.getItem("buyer") || "");
-  const [chat, openChat] = useState<{ id: number; name: string } | null>();
+  const follows = useFollowing(buyer, login);
+  const [chat, openChat] = useState<{ id: number; name: string; draft?: string } | null>();
   const unread = useChatCount(
     "shops/" + encodeURIComponent(slug) + "/chats",
     "buyer",
@@ -66,6 +79,14 @@ function Shop({ slug }: { slug: string }) {
     shipping_methods: Shipping[];
   }>();
   useStoreTheme(data?.store);
+  const favorites = useFavorites(slug, buyer, data?.expired ? undefined : data?.products);
+  const social = useProductSocial(buyer, login, (id, likes) => {
+    setData(prev => prev && ({
+      ...prev,
+      products: prev.products.map(p => p.id === id ? { ...p, likes } : p),
+    }));
+  });
+  const [savedOnly, showSaved] = useState(false);
   const [error, setError] = useState("");
   const entered = useRef(false);
   const opened = useRef(false);
@@ -149,7 +170,22 @@ function Shop({ slug }: { slug: string }) {
       active = false;
     };
   }, [slug, revision]);
-  if (!data) return <p>{error || "در حال دریافت ویترین…"}</p>;
+  const catalog = useMemo(() => data ? indexCatalog(data.products, data.categories) : [], [data]);
+  const matches = useMemo(() => searchCatalog(catalog, query, cat), [catalog, query, cat]);
+  const lastMiss = useRef("");
+  useEffect(() => {
+    const term = query.trim();
+    const key = normalizeSearch(term);
+    if (!key) lastMiss.current = "";
+    if (!data || data.expired || !matches.missed || key.length < 2 || lastMiss.current === key) return;
+    const timer = setTimeout(() => {
+      lastMiss.current = key;
+      void api("public/stores/" + encodeURIComponent(slug) + "/search-misses", "POST", { term }, "buyer")
+        .catch(() => { lastMiss.current = ""; });
+    }, 1400);
+    return () => clearTimeout(timer);
+  }, [slug, data, matches.missed, query]);
+  if (!data) return error ? <p role="alert">{error}</p> : <Loader size="full" label="دریافت ویترین" />;
   const { store, products } = data;
   const historyEntry = (
     <BuyerOrders
@@ -189,36 +225,65 @@ function Shop({ slug }: { slug: string }) {
         {error && <p role="alert">{error}</p>}
       </article>
     );
-  const items = products.filter(
-    (p) => (!cat || p.category_id === cat) && p.name.includes(query.trim()),
-  );
-  function card(p: Product) {
+  const items = matches.results;
+  const unavailable = !!query.trim() && items.length > 0 && !items.some(r => r.available);
+  function requestStock(term: string) {
+    openChat({
+      id: 0,
+      name: "درخواست موجودی",
+      draft: "سلام، دنبال «" + term + "» هستم. لطفاً وقتی موجود شد همین‌جا به من خبر بدهید.",
+    });
+  }
+  function bookmark(p: Product) {
+    const saved = favorites.saved.has(p.id);
     return (
       <button
+        className="saveProduct"
+        aria-label={(saved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + "، " + p.name}
+        aria-pressed={saved}
+        disabled={favorites.busy || !!favorites.error}
+        onClick={() => favorites.toggle(p.id)}
+      >
+        <Bookmark size={21} fill={saved ? "currentColor" : "none"} />
+      </button>
+    );
+  }
+  const saveError = favorites.error && (
+    <p role="alert">{favorites.error} <button className="light" onClick={favorites.reload}>تلاش مجدد</button></p>
+  );
+  function card(p: Product, matched?: Product["variants"][number]) {
+    const original = matched ? matched.original_price : p.discount_price;
+    const until = matched ? matched.special_until : p.special_until;
+    return (
+      <div className="productTile" key={p.id}>
+      <button
         className="card"
-        key={p.id}
         onClick={() => {
-          const first = p.variants.find((v) => v.stock) ?? p.variants[0];
+          const first = matched ?? p.variants.find((v) => v.stock) ?? p.variants[0];
           pick(first);
           select(first?.photo ? first.photo - 1 : 0);
           show(p);
           visit(slug, p.id);
         }}
       >
-        <Photo item={p} />
+        <Photo item={p} index={(matched?.photo ?? 1) - 1} />
         <strong>{p.name}</strong>
-        {p.discount_price && <del>{number(p.discount_price)}</del>}
-        {p.special_until && <SaleCountdown compact until={p.special_until} />}
-        <span>
-          {p.stock
-            ? (p.variants.length ? "از " : "") + number(p.price) + " تومان"
+        {!!original && <del>{number(original)}</del>}
+        {until && <SaleCountdown compact until={until} />}
+        <span className="shopPrice">
+          {(matched?.stock ?? p.stock)
+            ? (!matched && p.variants.length ? "از " : "") + number(matched?.price ?? p.price) + " تومان"
             : "ناموجود"}
+          <ChevronLeft size={18} aria-hidden />
         </span>
       </button>
+      {bookmark(p)}
+      {social.actions(p)}
+      </div>
     );
   }
   return (
-    <>
+    <LoadingLogo.Provider value={store.logo ? imageUrl(store.logo) : null}>
       {chat !== undefined && (
         <ProductChat
           slug={slug}
@@ -239,22 +304,26 @@ function Shop({ slug }: { slug: string }) {
         phone={store.mobile}
       />
       <header className="hero">
-        {store.logo && <img src={imageUrl(store.logo)} alt="" />}
-        <div>
+        <div className="shopProfile">
+        {store.logo ? <img src={imageUrl(store.logo)} alt="" /> : <StoreIcon size={34} />}
+        <div className="shopIdentity">
           <h1>{store.name}</h1>
-          {store.description}
-          <div>{store.address}</div>
+          {follows.button(slug, store.name)}
         </div>
         {store.mobile && (
-          <a className="button" href={"tel:" + store.mobile}>
-            تماس با فروشنده
+          <a className="button shopPhone" aria-label="تماس با فروشنده" href={"tel:" + store.mobile}>
+            <Phone size={17} /> تماس<span> با فروشنده</span>
           </a>
+        )}
+        </div>
+        {(store.description || store.address) && (
+          <div className="shopInfo">{store.description}<div>{store.address}</div></div>
         )}
         <button
           className="chatEntry"
           onClick={() => openChat({ id: 0, name: "ثبت درخواست از فروشگاه" })}
         >
-          <MessageCircle size={19} />
+          <MessageSquarePlus size={19} />
           ثبت درخواست
         </button>
         {historyEntry}
@@ -262,7 +331,15 @@ function Shop({ slug }: { slug: string }) {
           <MessageCircle size={19} />
           گفت‌وگوهای من{unread > 0 && <b>{number(unread)}</b>}
         </button>
+        <a className="button chatEntry discoverLink" href={"/explore?from=" + encodeURIComponent(slug)}>
+          <Compass size={20} /> اکسپلور
+        </a>
+        <a className="button chatEntry discoverLink" href={"/nearby?from=" + encodeURIComponent(slug)}>
+          <MapPin size={20} /> اطراف من
+        </a>
       </header>
+      {follows.feedback}
+      <StoryStrip slug={slug} />
       {store.chat_away && (
         <p className="chatHint">
           فروشنده فعلاً در دسترس نیست. درخواستتان را ثبت کنید و پاسخ را در
@@ -270,7 +347,7 @@ function Shop({ slug }: { slug: string }) {
         </p>
       )}
       {store.announcement && <p>{store.announcement}</p>}
-      {data.festivals.map((f) => {
+      {!savedOnly && !query.trim() && data.festivals.map((f) => {
         const collection = products.filter((p) =>
           p.festival_ids?.includes(f.id),
         );
@@ -296,7 +373,7 @@ function Shop({ slug }: { slug: string }) {
               className={all ? "grid" : "festival-track"}
               id={"festival-" + f.id}
             >
-              {collection.map(card)}
+              {collection.map(p => card(p))}
             </div>
             {!all && collection.length > 1 && (
               <div className="row">
@@ -324,24 +401,53 @@ function Shop({ slug }: { slug: string }) {
           </section>
         );
       })}
-      <div className="row">
-        <h2>محصولات</h2>
-        <small>{number(items.length)} کالا</small>
+      <div className="row catalogTitle">
+        <h2>{savedOnly ? "علاقه‌مندی‌ها" : "محصولات"} <small>{number(savedOnly ? favorites.items.length : items.length)} کالا</small></h2>
+        <button className="savedTab" aria-pressed={savedOnly} onClick={() => showSaved(!savedOnly)}>
+          {savedOnly ? "همه محصولات" : (
+            <><Bookmark size={18} /> علاقه‌مندی‌ها <b>{number(favorites.items.length)}</b></>
+          )}
+        </button>
       </div>
-      {products.length > 0 && (
-        <input
-          type="search"
-          placeholder="جستجو در این فروشگاه"
-          aria-label="جستجوی محصول"
-          onChange={(e) => search(e.target.value)}
-        />
-      )}
+      {saveError}
+      {savedOnly ? (
+        <>
+          {!buyer && (
+            <details className="saveLogin">
+              <summary>ذخیره در این مرورگر · ورود و همگام‌سازی</summary>
+              <ChatLogin favorites login={login} />
+            </details>
+          )}
+          {favorites.items.length ? (
+            <div className="grid catalogGrid">{favorites.items.map(p => card(p))}</div>
+          ) : favorites.busy ? <Loader label="دریافت علاقه‌مندی‌ها" /> : !favorites.error && (
+            <div className="shopEmpty" role="status">
+              <Bookmark size={32} />
+              برای ذخیره محصول، نشانک روی عکس را بزنید.
+              <button className="light" onClick={() => showSaved(false)}>دیدن محصولات</button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+      <div className="shopSearch">
+          <Search size={20} aria-hidden />
+          <input
+            type="search"
+            placeholder="جستجو در محصولات"
+            aria-label="جستجوی محصول"
+            value={query}
+            maxLength={120}
+            onChange={(e) => search(e.target.value)}
+          />
+      </div>
       {data.categories.length > 0 && (
         <div className="chips">
           {[{ id: 0, name: "همه" }, ...data.categories].map((c) => (
             <button
               key={c.id}
               className={cat === c.id ? "" : "light"}
+              aria-pressed={cat === c.id}
               onClick={() => filter(c.id)}
             >
               {c.name}
@@ -349,23 +455,48 @@ function Shop({ slug }: { slug: string }) {
           ))}
         </div>
       )}
-      <div className="grid">{items.map((p) => card(p))}</div>
-      {!items.length && (
-        <p>
+      {(matches.missed || unavailable) && (
+        <section className="requestMatch">
+          <strong role="status">{unavailable ? "این انتخاب فعلاً ناموجود است." : "نتیجه دقیقی برای «" + query.trim() + "» پیدا نشد."}</strong>
+          <p>درخواستت را برای فروشنده بفرست تا وقتی موجود شد در «گفت‌وگوهای من» خبرت کند.</p>
+          <button onClick={() => requestStock(query.trim())}>
+            <MessageSquarePlus size={19} />موجود شد خبرم کن
+          </button>
+        </section>
+      )}
+      {matches.suggestions.length > 0 && <h2 className="suggestionTitle">
+        {matches.similar ? "محصولات مشابه" : "سایر محصولات فروشگاه"}
+      </h2>}
+      {(items.length > 0 || matches.suggestions.length > 0) && (
+        <div className="grid catalogGrid">
+          {(matches.missed ? matches.suggestions : items).map(r => card(r.product, query.trim() ? r.variant : undefined))}
+        </div>
+      )}
+      {!items.length && !matches.missed && (
+        <p className="shopEmpty">
           {query || cat ? "محصولی پیدا نشد." : "هنوز محصولی در ویترین نیست."}
+          {(query || !!cat) && <button className="light" onClick={() => filter(0)}>جستجو در همه دسته‌ها</button>}
         </p>
+      )}
+        </>
       )}
       {detail && (
         <dialog
+          className="shopDetail"
+          aria-label={detail.name}
           ref={(el) => {
             el?.showModal();
           }}
           onClose={() => show(undefined)}
         >
-          <button className="light" onClick={() => show(undefined)}>
-            بستن ×
-          </button>
-          <h2>{detail.name}</h2>
+          <header>
+            <h2>{detail.name}</h2>
+            {bookmark(detail)}
+            <button className="light" aria-label="بستن" onClick={() => show(undefined)}>
+              <X size={21} />
+            </button>
+          </header>
+          {saveError}
           {detail.images[photo] && (
             <img
               className="featured"
@@ -373,7 +504,7 @@ function Shop({ slug }: { slug: string }) {
               alt={detail.name}
             />
           )}
-          <div className="chips">
+          {detail.images.length > 1 && <div className="chips">
             {detail.images.map((img, i) => (
               <button
                 className="thumb"
@@ -384,7 +515,8 @@ function Shop({ slug }: { slug: string }) {
                 <img src={imageUrl(img.image_path)} alt={"تصویر " + (i + 1)} />
               </button>
             ))}
-          </div>
+          </div>}
+          {social.actions(detail, true)}
           <p>{detail.description}</p>
           {variant && detail.variants.some(colorName) ? (
             <VariantColors
@@ -436,43 +568,51 @@ function Shop({ slug }: { slug: string }) {
               )}
             </strong>
           )}
+          <footer>
           <button
+            aria-label="گفت‌وگو با فروشنده"
             className="addCart light chatEntry"
             onClick={() => openChat({ id: detail.id, name: detail.name })}
           >
             <MessageCircle size={20} />
-            گفت‌وگو با فروشنده
+            <span>گفت‌وگو با فروشنده</span>
           </button>
-          <button
-            className="addCart"
-            disabled={
-              !(variant?.stock ?? detail.stock) ||
-              (!!detail.variants.length && !variant)
-            }
-            onClick={() => {
-              if (cart.add(detail, variant)) show(undefined);
-            }}
-          >
-            <ShoppingBag size={20} />
-            {(variant?.stock ?? detail.stock)
-              ? "افزودن به سبد خرید"
-              : "ناموجود"}
-          </button>
+          {(variant?.stock ?? detail.stock) ? (
+            <button
+              className="addCart"
+              disabled={!!detail.variants.length && !variant}
+              onClick={() => {
+                if (cart.add(detail, variant)) show(undefined);
+              }}
+            >
+              <ShoppingBag size={20} /> افزودن به سبد خرید
+            </button>
+          ) : (
+            <button className="addCart" onClick={() => requestStock(
+              [detail.name, ...Object.values(variant?.options ?? {})].join(" ")
+            )}>
+              <MessageSquarePlus size={19} /> موجود شد خبرم کن
+            </button>
+          )}
+          </footer>
         </dialog>
       )}
-    </>
+      {social.dialog}
+    </LoadingLogo.Provider>
   );
 }
 
 export default function App() {
+  if (location.pathname === "/nearby") return <Suspense fallback={<Loader size="full" label="دریافت نقشه" />}><Nearby /></Suspense>;
+  if (location.pathname === "/explore") return <Explore />;
   const token = location.pathname.match(/^\/pay\/([a-zA-Z0-9]{48})$/)?.[1];
   if (token) return <Pay token={token} />;
   const slug = location.pathname.match(/^\/shop\/([\w-]+)/)?.[1];
   if (!slug && sessionStorage.getItem("seller")) return <Seller />;
   return (
-    <main>
+    <main className={slug ? "storefront" : undefined}>
       <div className="brand">
-        <i /> دکان‌بان
+        <img src="/brand/dokban.svg" width="44" height="44" alt="" /> دکان‌بان
       </div>
       {slug ? <Shop slug={slug} /> : <Seller />}
     </main>

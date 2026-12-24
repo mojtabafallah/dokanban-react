@@ -1,3 +1,4 @@
+import { Loader } from "./Loader";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, digits, number } from "./api";
 import { PriceInput } from "./PriceInput";
@@ -76,7 +77,7 @@ export function Wallet() {
       live = false;
     };
   }, [page, version]);
-  if (!data) return <p>{error || "دریافت موجودی…"}</p>;
+  if (!data) return error ? <p role="alert">{error}</p> : <Loader label="دریافت موجودی" />;
   const offer = data.renewal;
   const trial = offer?.trial_ends_at && offer.in_trial;
   async function submit(path: string, body: object, confirmText: string) {

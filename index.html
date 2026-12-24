@@ -4,9 +4,68 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>دکان‌بان</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/dokban.svg" />
+    <style>
+      .logoLoader {
+        --size: 58px;
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        min-height: 136px;
+        width: 100%;
+        flex: 1;
+        align-self: stretch;
+      }
+      .logoLoader.full {
+        --size: 88px;
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #f7faf9;
+      }
+      .logoLoader.compact {
+        --size: 25px;
+        min-height: 28px;
+      }
+      .logoLoader::before, .logoLoader::after, .logoLoader img { grid-area: 1 / 1; }
+      .logoLoader::before, .logoLoader::after {
+        content: "";
+        box-sizing: border-box;
+        width: var(--size);
+        height: var(--size);
+        border-radius: 50%;
+      }
+      .logoLoader::before {
+        background: white;
+        border: 2px solid #e0e9e9;
+        box-shadow: 0 6px 24px #123b3212;
+      }
+      .logoLoader::after {
+        border: 3px solid transparent;
+        border-top-color: var(--accent, #007d68);
+        border-right-color: var(--accent, #007d68);
+        animation: logoOrbit 1s linear infinite;
+      }
+      .logoLoader.compact::after { border-width: 2px; }
+      .logoLoader > img.loaderMark {
+        width: calc(var(--size) * .68);
+        height: calc(var(--size) * .68);
+        object-fit: contain;
+        border-radius: 24%;
+      }
+      @keyframes logoOrbit { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .logoLoader::after { animation: none; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="logoLoader full" role="status" aria-label="در حال بارگذاری">
+        <img id="bootLogo" class="loaderMark" src="/brand/dokban.svg" alt="" fetchpriority="high" />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
