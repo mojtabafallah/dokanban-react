@@ -52,9 +52,9 @@ export function useCart(slug: string) {
     if (p.variants.length && !v) return false;
     if (existing) {
       if (existing.quantity >= Math.min(v?.stock ?? p.stock, 1000))
-        warn("تمام موجودی قابل خرید این کالا در سبد است.");
+        { warn("تمام موجودی قابل خرید این کالا در سبد است."); return false; }
       else change(existing, existing.quantity + 1);
-    } else if (lines.length >= 50) warn("حداکثر ۵۰ ردیف در هر سفارش مجاز است.");
+    } else if (lines.length >= 50) { warn("حداکثر ۵۰ ردیف در هر سفارش مجاز است."); return false; }
     else save([...lines, line]);
     show(true);
     return true;

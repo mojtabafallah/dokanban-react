@@ -1,5 +1,5 @@
 import { PersianDate } from "./PersianDate";
-import { localDay as day, jalali } from "./calendar";
+import { localDay as day, jalali, first, move, iso } from "./calendar";
 import { useEffect, useState } from "react";
 import { api, date, number, type Product } from "./api";
 import { Orders } from "./Orders";
@@ -21,7 +21,11 @@ type Row = {
   units: number;
   revenue: number;
 };
+const labels:Record<string,string>={view:"دیدن",cart:"افزودن به سبد",search:"جستجو",miss:"پیدا نشد",unavailable:"ناموجود",pending:"در انتظار پرداخت",cancelled:"لغو شده",paid:"خرید قطعی"};
 type Report = {
+  counts: {closed:number|null;peak:number|null;tracked:number;campaigns:Record<string,{scans:number;paid:number}>;view:number;cart:number;orders:number;paid:number;product_qr:number};
+  demand: {kind:string;label:string;hits:number}[];
+  paths: {time:string;kind:string;steps:{kind:string;label:string}[];orders:string[]}[];
   scans: number;
   products: Row[];
   misses: { term: string; count: number; latest: string }[];
@@ -68,7 +72,7 @@ function exportRows(rows: Row[], period: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 function Stats() {
-  const [from, start] = useState(() => day(6));
+  const [from, start] = useState(() => day(29));
   const [to, end] = useState(() => day(0));
   const [report, set] = useState<Report>();
   const [term, search] = useState("");
@@ -100,6 +104,11 @@ function Stats() {
   return (
     <>
       <div className="chips">
+        <button className="light" onClick={()=>{start(iso(first(Date.parse(day()))));end(day())}}>ماه جاری</button>
+        <button className="light" onClick={()=>{
+          const current=first(Date.parse(day()));
+          start(iso(move(current,-1)));end(iso(current-86400000));
+        }}>ماه گذشته</button>
         {[1, 7, 30].map((n) => (
           <button
             key={n}
@@ -142,7 +151,32 @@ function Stats() {
       ) : (
         report && (
           <>
-            <p>ورود به ویترین از لینک QR · {number(report.scans)}</p>
+            <h3>از اسکن تا خرید</h3>
+            <p>{number(report.scans)} ورود با QR · {number(report.counts.product_qr)} اسکن مستقیم کالا</p>
+            <div className="journeyStats">{[["مشاهده محصول",report.counts.view],["سبد خرید",report.counts.cart],["ثبت سفارش",report.counts.orders],["پرداخت موفق",report.counts.paid]].map(([label,n])=><div key={label}><strong>{number(Number(n))}</strong>{label}</div>)}</div>
+            <p>{number(Math.max(0,report.counts.tracked-report.counts.orders))} اسکن بدون ثبت سفارش</p>
+            {report.products[0]?.views>0 && <p>پربازدیدترین کالا · <strong>{report.products[0].name}</strong> · {number(report.products[0].views)} بازدید، {number(report.products[0].units)} عدد فروش</p>}
+            {report.demand.some(s=>s.kind!=="search") && <section className="note">
+              <strong>پیشنهاد برای تأمین موجودی</strong>
+              {report.demand.filter(s=>s.kind!=="search").slice(0,3).map((s,i)=><div key={i}>{s.label} · {number(s.hits)} بار {labels[s.kind]}</div>)}
+            </section>}
+            {report.counts.closed!==null && <p>اسکن خارج از ساعات کار فعلی · {number(report.counts.closed)}</p>}
+            {report.counts.peak!==null && <p>شلوغ‌ترین ساعت اسکن · {number(report.counts.peak)} تا {number(report.counts.peak+1)} به وقت تهران</p>}
+            <details><summary>مقایسه پوسترها و نرخ خرید</summary>
+              {Object.entries({door:"در مغازه",window:"ویترین",queue:"صف فروشگاه"}).map(([key,title])=>{
+                const v=report.counts.campaigns[key];
+                return <p key={key}>{title} · {number(v.scans)} اسکن · {number(v.paid)} خرید · {v.scans?number(Math.round(1000*v.paid/v.scans)/10)+"٪":"—"}</p>;
+              })}
+              <small>هر بار باز کردن لینک QR یک مراجعه است. تعداد اسکن برابر تعداد افراد یکتا نیست.</small>
+            </details>
+            <details><summary>مسیر ۵۰ اسکن اخیر</summary>
+              {report.paths.map((path,i)=><p key={i}><strong>{date(path.time)} · {path.kind==="scan"?"ویترین":"کالا"}</strong><br/>
+                {path.steps.map(s=>labels[s.kind]+" «"+s.label+"»").join(" ← ") || "بدون فعالیت دیگر"} · {path.orders.map(o=>labels[o]).join("، ") || "بدون سفارش"}</p>)}
+            </details>
+            <details><summary>مشتری‌ها دنبال چه بودند؟</summary>
+              {report.demand.map((s,i)=><p key={i}>{s.label} · {labels[s.kind]} · {number(s.hits)} بار</p>)}
+              {!report.demand.length && <p>هنوز جستجویی ثبت نشده است.</p>}
+            </details>
             <details className="missReport" open>
               <summary>جستجوهای بی‌نتیجه · {number(report.misses.length)} عبارت</summary>
               {!report.misses.length && <p>در این بازه جستجوی بی‌نتیجه ثبت نشده است.</p>}

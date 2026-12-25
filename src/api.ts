@@ -1,5 +1,6 @@
 export type Category = { id: number; name: string };
 export type Product = {
+  barcode?: string|null;
   likes?: number;
   comments?: number;
   id: number;
@@ -12,7 +13,7 @@ export type Product = {
   special_until?: string;
   festival_ids?: number[];
   discount_price: number | null;
-  stock: number;
+  reserved?: number; stock: number;
   category_id: number | null;
   revision: number;
   is_available: boolean;
@@ -28,11 +29,13 @@ export type Product = {
     sku: string | null;
     color_hex?: string | null;
     options: Record<string, string>;
-    stock: number;
+    reserved?: number; stock: number;
     price: number;
   }[];
 };
 export type Store = {
+  vision?:boolean; hours?:{open:string;close:string}; business_hours?:{open:string;close:string}; store_url?:string;
+  verified?:boolean; delivery_note?:string; return_policy?:string; support_phone?:string;
   logo_url?: string | null;
   map_url?: string | null;
   chat_away?: boolean;

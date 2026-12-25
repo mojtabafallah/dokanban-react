@@ -1,0 +1,42 @@
+﻿.mobileDock { display:none }
+@media(max-width:700px){
+  html:has(.mobileDock){scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  main:has(nav.mobileDock):is(.storefront,.nearby,.explorePage){padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+  .storefront:has(.mobileDock) .cartLauncher, .storefront:has(.mobileDock) .hero > .chatEntry,
+  .explorePage > header a[href="/nearby"], .nearby > header a[href="/explore"]:last-child {display:none}
+  .storefront:has(.mobileDock) > .brand{position:static;justify-content:center;height:48px}
+  .mobileDock{
+    position:fixed;inset:auto 0 0;z-index:12;display:flex;direction:rtl;
+    background:var(--surface,#fff);border-top:1px solid var(--line,#ddd);
+    box-shadow:0 -5px 22px #12244510;padding:7px 5px calc(7px + env(safe-area-inset-bottom));gap:2px
+  }
+  .mobileDock :is(a,button){
+    position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    gap:4px;flex:1;min-width:0;height:58px;padding:0;border:0;border-radius:16px;
+    background:transparent;color:var(--ink,#192944);font:inherit;font-weight:700;font-size:clamp(11px,3.2vw,13px);
+    text-decoration:none;line-height:1.4;white-space:nowrap;touch-action:manipulation
+  }
+  .mobileDock svg{width:23px;height:23px}
+  .mobileDock [aria-current=page],.mobileDock :is(a,button):active{background:var(--soft,#edf3ff);color:var(--accent,#184ccc)}
+  .mobileDock button.dockCart{background:var(--primary);color:var(--on-primary)}
+  .mobileDock b{position:absolute;top:-3px;right:3px;background:#bf1645;color:white;border:2px solid white;border-radius:18px;padding:0 4px;min-width:21px;font-size:12px}
+  body:has(.dockSheet[open]){overflow:hidden}
+  dialog.dockSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:100%;max-height:85dvh;border:0;padding:0;border-radius:24px 24px 0 0;background:var(--surface,#fff);color:var(--ink)}
+  .dockSheet::backdrop{background:#07163770}
+  .dockSheet section{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
+  .dockSheet section div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+  .dockSheet section :is(button,a){display:grid;place-items:center;min-height:54px;border-radius:14px;text-decoration:none;background:var(--soft);color:var(--accent);font-size:14px;font-weight:bold}
+  .dockSheet section div button{min-height:44px;width:44px;padding:0}
+}
+@media(max-width:700px){
+  .mobileDock button.dockSearch{background:var(--primary,#1755db);color:var(--on-primary,#fff)}
+  .mobileDock button.dockCart{background:var(--soft,#edf3ff);color:var(--accent,#184ccc)}
+  .mobileDock :is(a,button):active{transform:scale(.94)}
+  .dockFinder form{display:grid;gap:12px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+  .dockFinder form div{display:flex;align-items:center;gap:10px}
+  .dockFinder form div button{background:var(--soft,#edf3ff);color:var(--accent,#184ccc);min-width:46px;min-height:46px;padding:8px}
+  .dockFinder form div button:last-child{margin-inline-start:auto}
+  .dockFinder form input{width:100%;height:54px;font-size:16px;border-radius:14px;padding:0 12px}
+  .dockFinder form > button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:52px;background:var(--primary,#1755db);color:var(--on-primary,#fff)}
+  #nearbyResults,.shopSearch{scroll-margin-top:12px}
+}

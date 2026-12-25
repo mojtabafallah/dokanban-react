@@ -26,6 +26,7 @@ export function VariantColors({
         {colors.map((n) => {
           const rows = variants.filter((v) => colorName(v) === n);
           const available = rows.filter((v) => v.stock > 0);
+          const held = !available.length && rows.some(v=>v.reserved);
           const next =
             available.find((v) => label(v) === label(current)) ??
             available[0] ??
@@ -35,11 +36,12 @@ export function VariantColors({
             <button
               type="button"
               key={n}
-              className={available.length ? "" : "soldOut"}
+              className={available.length ? "" : held?"heldUnits":"soldOut"}
+              disabled={!available.length}
               aria-label={
-                (n || "بدون رنگ") + (available.length ? "" : " ناموجود")
+                (n || "بدون رنگ") + (available.length ? "" : held?" رزرو شده":" ناموجود")
               }
-              title={n || "بدون رنگ"}
+              title={(n || "بدون رنگ") + (available.length ? "" : held?" · رزرو شده":" · ناموجود")}
               aria-pressed={name === n}
               onClick={() => choose(next)}
             >
@@ -59,11 +61,12 @@ export function VariantColors({
               type="button"
               key={v.id}
               className={current.id === v.id ? "" : "light"}
+              disabled={!v.stock} data-sold-out={!v.stock&&!v.reserved} data-held={!v.stock&&!!v.reserved}
               aria-pressed={current.id === v.id}
               onClick={() => choose(v)}
             >
               {label(v) || "معمولی"}
-              {!v.stock ? " · ناموجود" : ""}
+              {!v.stock ? v.reserved?" · رزرو شده":" · ناموجود" : ""}
             </button>
           ))}
         </div>
@@ -77,10 +80,10 @@ export function VariantColors({
           )}{" "}
           <strong>{number(current.price)} تومان</strong>
         </div>
-        <span>
-          {current.stock ? number(current.stock) + " عدد موجود" : "ناموجود"}
+        <span className={current.stock ? "" : current.reserved?"heldUnits":"stockWarning"}>
+          {current.stock ? number(current.stock) + " عدد موجود" : current.reserved?"رزرو شده":"ناموجود"}
         </span>
-        {current.special_until && (
+        {current.stock > 0 && current.special_until && (
           <SaleCountdown until={current.special_until} />
         )}
       </div>

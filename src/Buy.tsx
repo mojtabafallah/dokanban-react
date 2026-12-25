@@ -21,7 +21,7 @@ export type Shipping = {
   free_from?: number;
 };
 type Quote = {
-  buyer_mobile: string;
+  buyer_mobile: string | null;
   request_id: string;
   subtotal: number;
   discount: number;
@@ -30,14 +30,14 @@ type Quote = {
   balance: number;
   lines: { subtotal: number }[];
 };
-type Receipt = { deposit: number; id: number; total: number; status: string };
+type Receipt = { tracking_token?:string; channel?:string; url?:string; deposit: number; id: number; total: number; status: string };
 export function Buy({
   track,
   token,
   login,
   slug,
   products,
-  methods,
+  methods: configured, journey, gateway,
   cart,
   phone,
 }: {
@@ -46,17 +46,20 @@ export function Buy({
   login: (t: string) => void;
   slug: string;
   products: Product[];
-  methods: Shipping[];
+  methods: Shipping[]; journey:string; gateway:boolean;
   cart: Cart;
   phone: string;
 }) {
+  const methods: Shipping[] = [
+    configured.find(m=>m.kind==="pickup") ?? {id:-1,name:"تحویل حضوری",kind:"pickup",amount:0},
+    {id:-2,name:"ارسال رایگان",kind:"free",amount:0},
+  ];
+  const [channel, setChannel] = useState(gateway ? "online" : "pos");
   const [mobile, setMobile] = useState("");
-  const [sent, send] = useState(false);
 
   const [shipping, choose] = useState<number>();
   const [code, typeCode] = useState("");
   const [address, write] = useState("");
-  const [name, setName] = useState("");
   const [postal, setPostal] = useState("");
   const [payment, pay] = useState("manual");
   const [deposit, setDeposit] = useState(0);
@@ -80,6 +83,7 @@ export function Buy({
   const subtotal = rows.reduce((n, r) => n + r.line.quantity * r.price, 0);
   const invalid = rows.some((r) => r.line.quantity > r.stock);
   const key = JSON.stringify([
+    !!token,
     cart.lines,
     rows.map((r) => r.price),
     method,
@@ -87,11 +91,13 @@ export function Buy({
   ]);
   const summary = quote?.key === key ? quote : undefined;
   const payload = {
+    journey,
     items: cart.lines,
     shipping_id: method?.id,
     code: code.trim(),
   };
-  const path = "shops/" + encodeURIComponent(slug) + "/";
+  const path = "shops/" + encodeURIComponent(slug) + (token ? "/" : "/guest/");
+  const quick = !token && !code.trim() && ["pickup", "coordinate"].includes(method?.kind);
   function reset() {
     calculate(undefined);
     warn("");
@@ -101,39 +107,27 @@ export function Buy({
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (lock.current || invalid || !method || !rows.length) return;
-    const fields = new FormData(e.currentTarget);
     lock.current = true;
     wait(true);
     warn("");
     try {
-      if (!token) {
-        if (!sent) {
-          await api("auth/send-otp", "POST", { mobile }, "buyer");
-          send(true);
+      let current = summary;
+      if (!current) {
+        const q = await api<Quote>(path + "quote", "POST", payload, "buyer");
+        current = { ...q, key };
+        calculate(current);
+        if (!quick || q.total !== subtotal) {
+          if (quick) warn("قیمت تغییر کرده است. مبلغ جدید را بررسی کنید.");
+          document.querySelector(".cartSheet")?.scrollTo(0, 0);
           return;
         }
-        const result = await api<{ token: string }>(
-          "auth/verify-otp",
-          "POST",
-          { mobile, code: digits(String(fields.get("otp"))) },
-          "buyer",
-        );
-        sessionStorage.setItem("buyer", result.token);
-        login(result.token);
-        send(false);
-      }
-      if (!summary) {
-        const q = await api<Quote>(path + "quote", "POST", payload, "buyer");
-        calculate({ ...q, key });
-        document.querySelector(".cartSheet")?.scrollTo(0, 0);
-        return;
       }
       if (
         wallet &&
-        summary.total &&
+        current.total &&
         !confirm(
           "مبلغ " +
-            number(partial ? deposit : summary.total) +
+            number(partial ? deposit : current.total) +
             " تومان از کیف پول شما پرداخت شود؟",
         )
       )
@@ -146,25 +140,33 @@ export function Buy({
           address: ["pickup", "coordinate"].includes(method.kind)
             ? null
             : address,
-          request_id: summary.request_id,
-          total: summary.total,
-          buyer_name: name.trim(),
+          request_id: current.request_id,
+          total: current.total,
+          buyer_mobile: token ? undefined : mobile || null,
           postal_code: postal || null,
           deposit: partial ? deposit : null,
+          channel: wallet ? undefined : channel,
           payment: wallet ? "wallet" : "manual",
         },
         "buyer",
       );
+      if (order.url) {
+        try {
+          sessionStorage.setItem("checkout:"+order.id, JSON.stringify(cart.lines));
+        } catch { /* Payment must still work without browser storage. */ }
+        window.location.assign(order.url);
+        return;
+      }
       done(order);
       cart.clear();
       reset();
       write("");
-      setName("");
+      setMobile("");
       setPostal("");
       typeCode("");
     } catch (e) {
       warn((e as Error).message);
-      if (summary && (e as Error).message.includes("مبلغ تغییر"))
+      if ((e as Error).message.includes("مبلغ تغییر"))
         calculate(undefined);
     } finally {
       wait(false);
@@ -176,6 +178,7 @@ export function Buy({
       cart.show(false);
       reset();
       done(undefined);
+      setMobile("");
       warn("");
     }
   }
@@ -202,7 +205,7 @@ export function Buy({
               {receipt
                 ? "نتیجه سفارش"
                 : summary
-                  ? "مشخصات و پرداخت"
+                  ? "بررسی سفارش"
                   : "سبد خرید"}
             </h2>
             <button
@@ -230,8 +233,8 @@ export function Buy({
               ) : (
                 <>
                   <p>
-                    سفارش در انتظار پرداخت است. برای هماهنگی پرداخت با فروشنده
-                    تماس بگیرید.
+                    {receipt.channel==="transfer" ? "شماره کارت را از فروشنده بگیرید و رسید را برای بررسی به او نشان دهید." : token ? "برای پرداخت با فروشنده هماهنگ کنید." :
+                      "برای پرداخت، شماره سفارش را به فروشنده نشان دهید. مهلت پرداخت ۳۰ دقیقه است."}
                   </p>
                   {phone && (
                     <a className="button" href={"tel:" + phone}>
@@ -240,14 +243,15 @@ export function Buy({
                   )}
                 </>
               )}
-              <button
+              {receipt.tracking_token && <a className="button" target="_blank" rel="noreferrer" href={"/api/track/"+receipt.tracking_token}>پیگیری بدون ورود · لینک را ذخیره کنید</a>}
+              {token && <button
                 onClick={() => {
                   close();
                   track(receipt.id);
                 }}
               >
                 پیگیری سفارش
-              </button>
+              </button>}
               <button className="light" onClick={close}>
                 بازگشت به فروشگاه
               </button>
@@ -351,7 +355,9 @@ export function Buy({
                           value={method.id}
                           onChange={(e) => {
                             reset();
-                            choose(Number(e.target.value));
+                            const id=Number(e.target.value);
+                            choose(id);
+                            if(id===-2 && channel==="pos") setChannel(gateway?"online":"transfer");
                           }}
                         >
                           {methods.map((m) => (
@@ -402,69 +408,40 @@ export function Buy({
                           حذف کد تخفیف
                         </button>
                       )}
-                      {!token && (
-                        <>
-                          {sent ? (
-                            <label>
-                              کد پیامک‌شده به {mobile}
-                              <input
-                                name="otp"
-                                key="otp"
-                                required
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                maxLength={6}
-                              />
-                            </label>
-                          ) : (
-                            <label>
-                              شماره موبایل برای تکمیل خرید
-                              <input
-                                dir="ltr"
-                                type="tel"
-                                required
-                                pattern="09[0-9]{9}"
-                                placeholder="09xxxxxxxxx"
-                                value={mobile}
-                                maxLength={11}
-                                onChange={(e) =>
-                                  setMobile(digits(e.target.value))
-                                }
-                              />
-                            </label>
-                          )}
-                          {sent && (
-                            <button
-                              type="button"
-                              className="light"
-                              onClick={() => send(false)}
-                            >
-                              تغییر شماره یا ارسال مجدد
-                            </button>
-                          )}
-                        </>
-                      )}
                     </>
+                  )}
+                  {!wallet && (
+                    <label>پرداخت
+                      <select value={channel} onChange={e=>setChannel(e.target.value)}>
+                        {gateway && <option value="online">آنلاین با درگاه بانکی</option>}
+                        {method.kind==="pickup" && <option value="pos">کارت‌خوان فروشگاه</option>}
+                        <option value="transfer">کارت به کارت با تأیید فروشنده</option>
+                      </select>
+                    </label>
+                  )}
+                  {!token && method.id===-2 && <label>شماره تماس برای تحویل
+                    <input type="tel" dir="ltr" required autoComplete="tel-national" pattern="09[0-9]{9}" placeholder="09xxxxxxxxx" maxLength={11} value={mobile} onChange={e=>setMobile(digits(e.target.value))}/>
+                    <small>بدون کد تأیید · فقط برای هماهنگی ارسال</small>
+                  </label>}
+                  {!token && method.id!==-2 && (
+                    <details>
+                      <summary>افزودن شماره تماس (اختیاری)</summary>
+                      <label>
+                        فقط برای تماس فروشنده، بدون پیامک
+                        <input type="tel" dir="ltr" autoComplete="tel-national"
+                          pattern="09[0-9]{9}" placeholder="09xxxxxxxxx" maxLength={11}
+                          value={mobile} onChange={e => setMobile(digits(e.target.value))}
+                          onInvalid={e => { const d = e.currentTarget.closest("details"); if (d) d.open = true; }}
+                        />
+                      </label>
+                    </details>
                   )}
                   {summary && (
                     <>
                       <button type="button" className="light" onClick={reset}>
                         بازگشت به سبد خرید
                       </button>
-                      <label>
-                        نام و نام خانوادگی خریدار
-                        <input
-                          autoComplete="name"
-                          required
-                          minLength={2}
-                          maxLength={100}
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                        />
-                      </label>
-                      <div>
-                        موبایل تأییدشده · <bdi>{summary.buyer_mobile}</bdi>
-                      </div>
+                      {token && <div>موبایل تأییدشده · <bdi>{summary.buyer_mobile}</bdi></div>}
                       {!["pickup", "coordinate"].includes(method.kind) && (
                         <>
                           <label>
@@ -493,9 +470,9 @@ export function Buy({
                           </label>
                         </>
                       )}
-                      {summary.total > 0 && (
+                      {token && summary.total > 0 && (
                         <label>
-                          روش پرداخت
+                          استفاده از کیف پول
                           <select
                             value={payment}
                             onChange={(e) => pay(e.target.value)}
@@ -509,7 +486,7 @@ export function Buy({
                               بیعانه از کیف پول
                             </option>
                             <option value="manual">
-                              هماهنگی پرداخت با فروشنده
+                              بدون استفاده از کیف پول
                             </option>
                             <option
                               value="wallet"
@@ -588,6 +565,7 @@ export function Buy({
                   </>
                 )}
               </div>
+              {!partial && <small>{!token && "خرید مهمان بدون ثبت‌نام · "}مهلت رزرو بدون پرداخت ۳۰ دقیقه است.</small>}
               {error && <p role="alert">{error}</p>}
               <button
                 disabled={
@@ -595,20 +573,15 @@ export function Buy({
                   invalid ||
                   !methods.length ||
                   (!!summary &&
-                    (name.trim().length < 2 ||
-                      (partial &&
+                    (partial &&
                         (!deposit ||
                           deposit >= summary.total ||
-                          deposit > summary.balance))))
+                          deposit > summary.balance)))
                 }
               >
                 {busy
                   ? <Loader size="compact" label="بررسی سبد خرید" />
-                  : !token
-                    ? sent
-                      ? "تأیید و محاسبه سبد"
-                      : "دریافت کد ورود"
-                    : summary
+                  : (quick || summary) && !wallet && channel==="online" ? "ادامه به درگاه پرداخت" : quick && !summary ? "ثبت سفارش و پرداخت به فروشنده" : summary
                       ? wallet
                         ? partial
                           ? "ثبت و پرداخت بیعانه"
@@ -616,7 +589,7 @@ export function Buy({
                         : "ثبت نهایی سفارش"
                       : code
                         ? "اعمال کد و محاسبه سبد"
-                        : "ادامه و تکمیل مشخصات"}
+                        : "ادامه خرید"}
               </button>
               {token && (
                 <button
@@ -628,9 +601,8 @@ export function Buy({
                     } finally {
                       sessionStorage.removeItem("buyer");
                       login("");
-                      send(false);
                       write("");
-                      setName("");
+                      setMobile("");
                       setPostal("");
                       reset();
                     }

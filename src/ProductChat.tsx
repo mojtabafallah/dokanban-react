@@ -19,14 +19,14 @@ type Message = {
   created_at: string;
   body: string;
 };
-type Batch = { away?: boolean; messages: Message[]; more: boolean };
+type GuestInfo = { number: number };
+type Batch = { guest?: GuestInfo | null; away?: boolean; messages: Message[]; more: boolean };
 type Topic = { id: number; name: string; draft?: string };
 type Props = {
   slug?: string;
   initial?: Topic;
   close?: () => void;
   token?: string;
-  login?: (token: string) => void;
 };
 export function ChatLogin({
   login,
@@ -133,16 +133,18 @@ export function ChatLogin({
     </form>
   );
 }
-export function ProductChat({ slug, initial, close, token, login }: Props) {
+export function ProductChat({ slug, initial, close, token }: Props) {
   const [topic, open] = useState(initial);
   const [page, go] = useState(1);
   const [list, set] = useState<{ data: Thread[]; more: boolean }>();
   const [error, warn] = useState("");
-  const path = slug ? "shops/" + encodeURIComponent(slug) + "/chats" : "chats";
+  const [deviceOnly, switchInbox] = useState(false);
+  const guest = !!slug && (!token || deviceOnly);
+  const path = slug ? "shops/" + encodeURIComponent(slug) + (guest ? "/guest/chats" : "/chats") : "chats";
   const session = slug ? "buyer" : "seller";
-  const signed = !slug || !!token;
+
   useEffect(() => {
-    if (topic || !signed) return;
+    if (topic) return;
     let active = true,
       loading = false;
     async function load(poll = false) {
@@ -171,11 +173,11 @@ export function ProductChat({ slug, initial, close, token, login }: Props) {
       active = false;
       clearInterval(timer);
     };
-  }, [topic, page, path, session, signed]);
+  }, [topic, page, path, session]);
   const content = (
     <div className="chatBox">
       <header>
-        {topic && signed && (
+        {topic && (
           <button
             aria-label="همه گفت‌وگوها"
             className="light"
@@ -203,9 +205,9 @@ export function ProductChat({ slug, initial, close, token, login }: Props) {
           </button>
         )}
       </header>
-      {!signed && login ? (
-        <ChatLogin login={login} />
-      ) : topic ? (
+      {guest && <small className="guestNote">بدون شماره · پاسخ را تا ۳۰ روز پس از آخرین پیام خود در همین مرورگر ببینید. با پاک شدن کوکی دسترسی از بین می‌رود.</small>}
+      {slug && token && !topic && <button className="light" onClick={()=>{set(undefined);go(1);switchInbox(!deviceOnly)}}>{guest ? "پیام‌های حساب من" : "پیام‌های مهمان این دستگاه"}</button>}
+      {topic ? (
         <Conversation
           key={topic.id}
           draft={topic.draft}
@@ -271,6 +273,7 @@ function Conversation({ path, session, draft }: { path: string; session: string;
   const bottom = useRef(true);
   const seller = session === "seller";
   const general = !seller && path.endsWith("/0");
+  const [guestInfo, setGuestInfo] = useState<GuestInfo | null>();
   const [away, setAway] = useState(false);
   const [notified, confirmRequest] = useState(false);
   useEffect(() => {
@@ -294,6 +297,7 @@ function Conversation({ path, session, draft }: { path: string; session: string;
           older(result.more);
           first = false;
         }
+        setGuestInfo(result.guest);
         setAway(!!result.away);
         ready(true);
         fail("");
@@ -374,6 +378,7 @@ function Conversation({ path, session, draft }: { path: string; session: string;
   }
   return (
     <>
+      {seller && guestInfo && <small className="guestNote">گفت‌وگوی مهمان شماره {number(guestInfo.number)}</small>}
       {!seller && (general || away || notified) && (
         <div className="chatHint" role="status">
           {notified

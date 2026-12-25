@@ -43,7 +43,7 @@ export function searchCatalog(index: ReturnType<typeof indexCatalog>, query: str
     }).sort((a, b) => b.hits - a.hits || Number(b.available) - Number(a.available) || b.score - a.score)[0];
     return best;
   });
-  if (terms.length) ranked.sort((a, b) => b.hits - a.hits || b.score - a.score || Number(b.available) - Number(a.available));
+  ranked.sort((a, b) => Number(b.available) - Number(a.available) || b.hits - a.hits || b.score - a.score);
   const exact = ranked.filter(r => r.hits === terms.length);
   const results = exact.filter(r => !category || r.product.category_id === category);
   const missed = !!terms.length && !exact.length;

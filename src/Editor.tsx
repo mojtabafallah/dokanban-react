@@ -1,10 +1,11 @@
+import {ScanCode} from "./ScanCode";
 import { Loader } from "./Loader";
 import { preparePhoto } from "./preparePhoto";
 import { isColor, palette, colorCode } from "./colors";
 import { PersianDate } from "./PersianDate";
 import { PriceInput } from "./PriceInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { digits, imageUrl, number, type Product, type Category } from "./api";
+import { api, digits, imageUrl, number, type Product, type Category } from "./api";
 import { Categories } from "./Categories";
 
 type Pic = { key: string; file?: File };
@@ -100,6 +101,7 @@ function Thumb({ pic }: { pic: Pic }) {
 }
 const numeric = (s: string) => digits(s).replace(/[,٬]/g, "").trim();
 export function Editor({
+  vision,
   item,
   categories,
   updateCategories,
@@ -108,6 +110,7 @@ export function Editor({
   error,
   busy,
 }: {
+  vision?:boolean;
   item: Product | null;
   categories: Category[];
   updateCategories: (list: Category[]) => void;
@@ -122,6 +125,23 @@ export function Editor({
     () => item?.images.map((i) => ({ key: i.image_path })) ?? [],
   );
   const serial = useRef(0);
+  const barcodeField=useRef<HTMLInputElement>(null);
+  const title=useRef<HTMLInputElement>(null);
+  const description=useRef<HTMLTextAreaElement>(null);
+  async function suggest(){
+    const photo=pics.find(p=>p.file)?.file;
+    if(!photo||!title.current||!description.current)return;
+    if((title.current.value||description.current.value)&&!confirm("نام و توضیحات فعلی با پیشنهاد عکس جایگزین شود؟"))return;
+    const data=new FormData();data.append("photo",photo);
+    prepare(true);warn("");
+    try{
+       const r=await api<{name:string;description:string;category?:string}>("catalog/suggest","POST",data);
+       title.current.value=r.name;
+       description.current.value=r.description;
+       const match=categories.find(c=>c.name===r.category);
+       if(match)choose(match.id);
+    }catch(e){warn((e as Error).message)}finally{prepare(false)}
+  }
   const [issue, warn] = useState("");
   const [simple, setSimple] = useState<Sale>({
     sale: item?.sale_price != null ? String(item.sale_price) : undefined,
@@ -133,8 +153,8 @@ export function Editor({
   const [stock, setStock] = useState(String(item?.stock ?? 1));
   const [rows, setRows] = useState<Row[]>(
     () =>
-      item?.variants.map((v) => ({
-        key: "variant-" + v.id,
+      item?.variants.map((v,index) => ({
+        key: "variant-" + index,
         color: v.color_hex ?? undefined,
         sale: v.sale_price != null ? String(v.sale_price) : undefined,
         start: v.sale_starts_at ?? undefined,
@@ -221,7 +241,7 @@ export function Editor({
     warn("");
     const f = new FormData(e.currentTarget);
     const body = new FormData();
-    if (item) body.append("_method", "PUT");
+    if (item?.id) body.append("_method", "PUT");
     for (const p of pics) if (p.file) body.append("uploads[]", p.file);
     if (!rows.length && invalidSale(simple, price))
       return warn(
@@ -249,7 +269,7 @@ export function Editor({
         sale_starts_at: row.start ?? null,
         sale_price: row.sale ?? null,
         sale_ends_at: row.sale !== undefined ? row.end : null,
-        id: row.id,
+        id: row.id || undefined,
         sku: row.sku,
         options: Object.fromEntries(pairs),
         color_hex: pairs.some(([k]) => isColor(k)) ? (row.color ?? null) : null,
@@ -262,6 +282,7 @@ export function Editor({
       "payload",
       JSON.stringify({
         name: f.get("name"),
+        barcode: String(f.get("barcode")??"").trim()||null,
         description: f.get("description"),
         category_id: category || null,
         revision: item?.revision,
@@ -278,7 +299,7 @@ export function Editor({
         gallery: pics.filter((p) => !p.file).map((p) => p.key),
       }),
     );
-    void change(item ? "products/" + item.id : "products", "POST", body);
+    void change(item?.id ? "products/" + item.id : "products", "POST", body);
   }
   return (
     <dialog
@@ -294,7 +315,7 @@ export function Editor({
       {preparing && <Loader size="full" label="آماده‌سازی عکس" />}
       <form inert={busy || preparing} onSubmit={save}>
         <div className="row">
-          <h2>{item ? "ویرایش محصول" : "محصول جدید"}</h2>
+          <h2>{item?.id ? "ویرایش محصول" : "محصول جدید"}</h2>
           <button
             type="button"
             className="light"
@@ -304,10 +325,11 @@ export function Editor({
             بستن ×
           </button>
         </div>
-        <label>
-          نام محصول
+        <label>بارکد محصول (اختیاری)<input ref={barcodeField} name="barcode" dir="ltr" maxLength={64} defaultValue={item?.barcode??""}/></label>
+        <ScanCode accept={value=>{if(barcodeField.current)barcodeField.current.value=value}}/>
+        <label>نام محصول
           <input
-            name="name"
+            ref={title} name="name"
             required
             maxLength={150}
             defaultValue={item?.name}
@@ -334,6 +356,7 @@ export function Editor({
           <div className="row">
             <strong>گالری · {number(pics.length)} از ۱۲</strong>
             {picker()}
+            {vision && pics.some(p=>p.file) && <button className="light" type="button" onClick={suggest}>پیشنهاد نام و توضیح از عکس · پیش از ثبت بررسی کنید</button>}
           </div>
           <small>
             عکس اول تصویر اصلی است. عکس‌های بزرگ خودکار کوچک می‌شوند.
@@ -565,7 +588,16 @@ export function Editor({
         )}
         <label>
           توضیحات
-          <textarea name="description" defaultValue={item?.description ?? ""} />
+          <textarea ref={description} name="description" defaultValue={item?.description ?? ""} />
+          <button type="button" className="light" onClick={()=>{
+            if(!description.current || !title.current?.value)return;
+            if(description.current.value && !confirm("توضیحات فعلی جایگزین شود؟"))return;
+            const options=new Map<string,Set<string>>();
+            rows.filter(r=>Number(numeric(r.stock))>0).forEach(r=>r.props.forEach(([key,value])=>{
+              if(key&&value)options.set(key,new Set([...(options.get(key)??[]),value]));
+            }));
+            description.current.value=[title.current.value,...Array.from(options,([k,values])=>k+"‌های موجود · "+[...values].join("، ")),"برای راهنمایی بیشتر از گفت‌وگو با فروشنده استفاده کنید."].join("\n").slice(0,2000);
+          }}>ساخت توضیح از ویژگی‌ها</button>
         </label>
         <label>
           <input
@@ -575,9 +607,8 @@ export function Editor({
           />{" "}
           نمایش در ویترین
         </label>
-        {item && (
-          <button
-            className="danger"
+        {!!item?.id && (
+          <button className="danger"
             type="button"
             disabled={busy}
             onClick={() => {

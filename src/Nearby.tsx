@@ -1,13 +1,14 @@
+import { MobileDock } from "./MobileDock";
 import { Loader } from "./Loader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ArrowRight, LocateFixed, MapPin, Navigation, Search, ShoppingBag, Store } from "lucide-react";
-import { api, imageUrl, number } from "./api";
+import { api, imageUrl, number, digits } from "./api";
 import { distanceKm, parsePlace, type Place, type Point } from "./geo";
 import "./nearby.css";
 
-type Shop = { slug: string; name: string; logo: string | null; address: string | null; count: number; map: string | null };
+type Shop = { goods?: {id:number;variant:number|null;name:string;label:string;price:number;image?:string}[]; slug: string; name: string; logo: string | null; address: string | null; count: number; map: string | null };
 type Marker = { slug: string; name: string; place?: Place };
 const empty: Marker[] = [];
 
@@ -130,13 +131,15 @@ export default function Nearby() {
   const [data, set] = useState<{query: string; shops: Shop[]}>();
   const [error, fail] = useState("");
   const [retry, refresh] = useState(0);
-  const term = query.trim();
+  const [goods,findGoods]=useState(false);
+  const [limit,cap]=useState("");
+  const term = new URLSearchParams({q:query.trim(),...(goods?{goods:"1",max:limit}:{})}).toString();
   const back = new URLSearchParams(location.search).get("from");
   useEffect(() => { document.title = "اطراف من | دکان‌بان"; }, []);
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
-      api<Shop[]>("public/nearby?q=" + encodeURIComponent(term)).then(shops => {
+      api<Shop[]>("public/nearby?" + term).then(shops => {
         if (active) { set({query: term, shops}); fail(""); }
       }).catch(e => { if (active) fail(e.message); });
     }, term ? 350 : 0);
@@ -156,11 +159,17 @@ export default function Nearby() {
     document.getElementById("near-" + slug)?.scrollIntoView({block:"center", behavior:"smooth"});
   }
   return <main className="nearby">
+    <MobileDock page="nearby" from={back} query={query} onSearch={search} />
     <header>
       <a aria-label="بازگشت" href={back && /^[\w-]+$/.test(back) ? "/shop/" + back : "/explore"}><ArrowRight /></a>
       <h1>اطراف من</h1><a href="/explore">اکسپلور</a>
     </header>
-    <div className="shopSearch"><Search size={20} /><input type="search" maxLength={80} aria-label="جستجوی مغازه" placeholder="نام مغازه، محله یا محصول" value={query} onChange={e => search(e.target.value)} /></div>
+    <div className="chips">
+      <button aria-pressed={!goods} className={goods?"light":""} onClick={()=>findGoods(false)}>فروشگاه‌ها</button>
+      <button aria-pressed={goods} className={goods?"":"light"} onClick={()=>findGoods(true)}>کجا پیدا می‌شه؟</button>
+    </div>
+    {goods && <label>سقف قیمت به تومان (اختیاری)<input inputMode="numeric" placeholder="بدون محدودیت" value={limit?number(+limit):""} onChange={e=>cap(digits(e.target.value).replace(/\D/g,"").slice(0,12))}/></label>}
+    <div className="shopSearch"><Search size={20} /><input type="search" maxLength={80} aria-label="جستجوی مغازه" placeholder={goods?"مثلاً کفش نایک ۴۱":"نام مغازه، محله یا محصول"} value={query} onChange={e => search(e.target.value)} /></div>
     <section className="locationBox">
       <Locate choose={choose} />
       <p>{point ? "نقطه آبی مبنای فاصله‌هاست. برای تغییر، روی نقشه بزنید." : "موقعیتتان را بگیرید یا محل دلخواه را روی نقشه انتخاب کنید."}</p>
@@ -171,6 +180,7 @@ export default function Nearby() {
       <small>فاصله‌ها مستقیم‌اند. موقعیت شما در دکان‌بان ذخیره نمی‌شود. نقشه از OpenStreetMap بارگیری می‌شود.</small>
       {point && <button className="light clearLocation" onClick={() => { setPoint(undefined); show(undefined); setRadius(5); }}>پاک کردن موقعیت</button>}
     </section>
+    <div id="nearbyResults" />
     {error ? <p role="alert">{error} <button onClick={() => { fail(""); refresh(n=>n+1); }}>تلاش مجدد</button></p>
       : data?.query !== term ? <Loader label="جستجوی فروشگاه‌ها" /> : <>
         <h2>{point && radius ? "مغازه‌های نزدیک" : "همه مغازه‌ها"} · {number(results.length)}</h2>
@@ -184,6 +194,11 @@ export default function Nearby() {
               {shop.distance !== undefined && <b>{shop.place?.approximate && "حدود "}{shop.distance < 1 ? number(Math.round(shop.distance*1000)) + " متر" : number(+shop.distance.toFixed(1)) + " کیلومتر"}</b>}
             </header>
             <p>{shop.address || "نشانی ثبت نشده"}</p>
+            {shop.goods && <div className="goodsStrip">{shop.goods.map(g=>
+              <a key={g.id} href={"/shop/"+shop.slug+"?product="+g.id+(g.variant?"&variant="+g.variant:"")}>
+                {g.image && <img loading="lazy" src={imageUrl(g.image)} alt=""/>}
+                <strong>{g.name}</strong><small>{g.label}</small><b>{number(g.price)} تومان</b>
+              </a>)}</div>}
             {shop.place ? <div className="placeActions">
               <button className="light" onClick={() => {
                 highlight(shop.slug); show({...shop.place!});

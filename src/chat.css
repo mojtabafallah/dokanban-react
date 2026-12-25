@@ -180,3 +180,5 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+.chatBox .guestNote{padding:8px 14px;line-height:1.75;color:var(--ink);background:var(--soft);font-size:12px;overflow-wrap:anywhere;max-height:22dvh;overflow:auto;flex-shrink:0}
+.guestNote summary{cursor:pointer;font-weight:bold}

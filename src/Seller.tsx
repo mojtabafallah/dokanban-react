@@ -1,3 +1,4 @@
+import {Counter,ImportCatalog} from "./Counter";
 import { ProductChat } from "./ProductChat";
 import { Loader } from "./Loader";
 import { LoadingLogo } from "./loadingLogo";
@@ -139,9 +140,9 @@ function Products() {
 
   useEffect(() => {
     let active = true;
-    api<{ store: Store }>("store")
+    api<{ store: Store; store_url?:string }>("store")
       .then(async (result) => {
-        if (active) setStore(result.store);
+        if (active) setStore({...result.store,store_url:result.store_url});
         const items = await api<Product[]>("products");
         if (active) setItems(items);
         const list = await api<Category[]>("categories");
@@ -154,6 +155,20 @@ function Products() {
       active = false;
     };
   }, []);
+  useEffect(()=>{
+    let live=true;
+    async function updateStock(){
+      if(document.hidden || !["#products","#counter"].includes(location.hash))return;
+      try{
+        const list=await api<Product[]>("products");
+        if(live)setItems(list);
+      }catch{ /* Keep the last snapshot until the next refresh. */ }
+    }
+    const timer=setInterval(updateStock,30000);
+    window.addEventListener("hashchange",updateStock);
+    document.addEventListener("visibilitychange",updateStock);
+    return ()=>{live=false;clearInterval(timer);window.removeEventListener("hashchange",updateStock);document.removeEventListener("visibilitychange",updateStock)};
+  },[]);
   async function change(path: string, method: string, data?: object) {
     setError("");
     setBusy(true);
@@ -225,6 +240,18 @@ function Products() {
                   <Profile store={store} saved={setStore} />
                 </div>
               );
+            case "counter":
+              return <Counter items={items} refresh={async()=>setItems(await api<Product[]>("products"))}/>;
+            case "import":
+              return <ImportCatalog refresh={async()=>setItems(await api<Product[]>("products"))}/>;
+            case "posters":
+              return <section className="note">
+              <h2>دکان‌بان، مغازه‌ات همیشه بازه</h2>
+              <p>پوستر هر محل را جداگانه چاپ کنید تا نتیجه اسکن‌های آن در گزارش مشخص شود.</p>
+              <div className="chips">{Object.entries({door:"در مغازه",window:"ویترین",queue:"صف فروشگاه"}).map(([key,name])=><a className="button" key={key} href={"/api/poster/"+store.slug+"/"+key} target="_blank" rel="noreferrer">چاپ پوستر {name}</a>)}</div>
+              <p>برای اینستاگرام و شبکه‌های اجتماعی</p>
+              <input readOnly dir="ltr" value={store.store_url||location.origin+"/shop/"+store.slug} onFocus={e=>e.target.select()}/>
+              </section>;
             case "products":
               return (
                 <>
@@ -238,7 +265,7 @@ function Products() {
                     <p>اولین محصول را با نام، قیمت و تعداد ثبت کنید.</p>
                   )}
                   {items
-                    .filter((p) => p.name.includes(query.trim()))
+                    .filter((p) => p.name.includes(query.trim()) || p.barcode?.includes(digits(query.trim())) || p.variants.some(v=>v.sku?.includes(digits(query.trim()))))
                     .map((p) => (
                       <article key={p.id} className="row">
                         <Photo item={p} />
@@ -257,7 +284,16 @@ function Products() {
                               : ""}
                           </small>
                           <div>
-                            {number(p.price)} تومان · {number(p.stock)} عدد
+                            {number(p.price)} تومان
+                            <div className="stockSummary">
+                              <span>انبار {number(p.stock)}</span>
+                              <span className={p.reserved?"heldUnits":""}>رزرو شده {number(p.reserved??0)}</span>
+                              <strong>قابل فروش {number(Math.max(0,p.stock-(p.reserved??0)))}</strong>
+                            </div>
+                            {!!p.reserved && <>
+                              {p.variants.filter(v=>v.reserved).map(v=><small key={v.id}>{Object.values(v.options).join(" · ")} · {number(v.reserved!)} عدد رزرو شده</small>)}
+                              <a href="#orders">مشاهده سفارش‌های رزرو شده</a>
+                            </>}
                           </div>
                           {!p.is_available && <small>پنهان از ویترین</small>}
                         </div>
@@ -270,6 +306,7 @@ function Products() {
                         >
                           ویرایش
                         </button>
+                        <button className="light" onClick={()=>{setError("");edit({...p,id:0,sale_price:null,sale_ends_at:null,sale_starts_at:null,barcode:null,name:p.name+" (کپی)",stock:0,images:[],is_available:false,variants:p.variants.map(v=>({...v,id:0,stock:0,sku:null,photo:null,sale_price:null,sale_ends_at:null,sale_starts_at:null}))})}}>کپی</button>
                       </article>
                     ))}
                 </>
@@ -281,6 +318,7 @@ function Products() {
         error && <p role="alert">{error}</p>
       ) : (
         <Editor
+          vision={!!store.vision}
           item={editing}
           categories={categories}
           updateCategories={update}
@@ -323,9 +361,11 @@ function Profile({
         set("");
         wait(true);
         try {
-          const result = await api<{ store: Store }>("store", "PUT", {
+          const result = await api<{ store: Store; store_url?:string }>("store", "PUT", {
             ...data,
             phone: digits(String(data.phone)),
+            support_phone:digits(String(data.support_phone||"")),
+            business_hours:data.open||data.close?{open:data.open,close:data.close}:null,
             chat_away: data.chat_away === "on",
             chat_sms: data.chat_sms === "on",
           });
@@ -374,6 +414,11 @@ function Profile({
           defaultValue={store.address ?? ""}
         />
       </label>
+      <div className="pair"><label>آغاز کار روزانه<input type="time" name="open" defaultValue={store.hours?.open}/></label>
+      <label>پایان کار روزانه<input type="time" name="close" defaultValue={store.hours?.close}/></label></div>
+      <label>زمان و محدوده ارسال رایگان<textarea name="delivery_note" defaultValue={store.delivery_note??""} maxLength={400} placeholder="مثلاً در کاشان با هماهنگی تلفنی"/></label>
+      <label>شرایط تعویض و مرجوعی<textarea name="return_policy" defaultValue={store.return_policy??""} maxLength={700}/></label>
+      <label>شماره پشتیبانی فروشگاه<input name="support_phone" dir="ltr" type="tel" defaultValue={store.support_phone??""} maxLength={11}/></label>
       <Suspense fallback={<Loader label="دریافت تنظیمات موقعیت" />}>
         <StoreLocation url={store.map_url} />
       </Suspense>

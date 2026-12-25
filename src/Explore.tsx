@@ -1,3 +1,4 @@
+import { MobileDock } from "./MobileDock";
 import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
 import { Sheet } from "./Sheet";
@@ -243,6 +244,10 @@ export function Explore() {
   const from = new URLSearchParams(location.search).get("from");
   return (
     <main className="explorePage">
+    <MobileDock page="explore" from={from} query={query} following={following} onSearch={term => {
+      if (following && (!buyer || !shops.length)) location.hash = "all";
+      search(term);
+    }} />
       <header>
         {from && /^[a-zA-Z0-9_-]+$/.test(from) && <a aria-label="بازگشت به فروشگاه" href={"/shop/" + from}><ArrowRight /></a>}
         <h1>اکسپلور</h1>

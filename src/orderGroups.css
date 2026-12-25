@@ -1,0 +1,11 @@
+.orderGroups{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.orderGroups button,.orderHeading{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.orderGroups button{padding:9px 12px;min-height:44px;background:white;border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.orderGroups button[aria-pressed=true]{color:var(--on-primary);background:var(--primary);border-color:var(--primary)}
+.orderGroups b,.orderHeading small{background:var(--soft);color:var(--accent);padding:3px 8px;border-radius:12px;font-size:12px}
+.orderHeading{margin:22px 0 8px;font-size:16px}
+.orderHeading:before,.orderGroups button:not([data-group="0"]):before{content:"";height:10px;width:10px;border-radius:50%;background:var(--group-color,#3565eb);box-shadow:0 0 0 2px #ffffff90}
+[data-group="1"],[data-group="8"]{--group-color:#d32849}
+[data-group="2"],[data-group="3"]{--group-color:#e39113}
+[data-group="5"],[data-group="6"]{--group-color:#8452cb}
+[data-group="7"]{--group-color:#008665}

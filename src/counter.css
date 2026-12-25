@@ -1,0 +1,14 @@
+.counter{display:grid;gap:14px;min-width:0}.counterChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:10px;overflow:auto;max-height:52dvh}
+.counterChoices button{display:flex;align-items:center;text-align:right;white-space:normal;gap:12px;min-height:74px}.counter .photo{width:50px;height:50px;object-fit:contain;border-radius:12px}
+.counter small{display:block;font-weight:400}.counterLine{display:flex;align-items:center;gap:8px;margin-block:12px}.counterLine span{flex:1}
+.counterLine input{max-width:76px}.counter table{width:100%;text-align:right}.counter th,.counter td{padding:9px;border-bottom:1px solid var(--line)}
+
+.sellerPanel .scanCapture,.editor .scanCapture{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--soft);color:var(--accent);border-radius:14px;min-height:48px;font-weight:bold}
+.scanCapture input[hidden]{display:none}
+.counter .note{padding:16px;background:white;border:1px solid var(--line);border-radius:18px}
+.counter .completeSale{width:100%;min-height:52px}
+.counterLine input{font-size:16px;text-align:center;padding:8px}
+.counterLine{border-bottom:1px solid var(--line);padding-bottom:10px}
+.counter [role=status]:empty{display:none}
+
+.counterChoices button:disabled{background:#fff1f2;color:#a61029;opacity:1;border:1px solid #ee8797}

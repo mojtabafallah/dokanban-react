@@ -64,3 +64,6 @@
 }
 .missReport small { grid-column: 1/-1; color: var(--muted); }
 .missReport strong { color: var(--accent); }
+.journeyStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-block:14px}
+.journeyStats>div{background:var(--soft);color:var(--accent);border-radius:14px;text-align:center;padding:12px;font-size:13px}
+.journeyStats strong{font-size:22px;display:block}

@@ -73,3 +73,7 @@
   .locate button { width: 100%; justify-content: center; }
   .nearby .shopSearch input { font-size: 16px; }
 }
+.goodsStrip{display:flex;gap:12px;overflow:auto;max-width:100%;margin:12px 0;scroll-snap-type:x proximity}
+.goodsStrip a{flex:0 0 150px;display:grid;align-content:start;gap:6px;padding:10px;text-decoration:none;background:#f2f8f6;color:#122f2a;border-radius:16px;scroll-snap-align:start}
+.goodsStrip img{height:112px;width:100%;object-fit:contain}
+.goodsStrip b{color:#07574c;font-size:13px}

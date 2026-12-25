@@ -53,7 +53,7 @@ export function jalali(ms: number) {
   const p = parts(persian, ms);
   return fa([p.year, pad(p.month), pad(p.day)].join("/"));
 }
-function first(ms: number) {
+export function first(ms: number) {
   return ms - (+parts(persian, ms).day - 1) * day;
 }
 export function move(ms: number, step: number) {

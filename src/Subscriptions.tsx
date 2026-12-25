@@ -4,6 +4,7 @@ import { api, date, number } from "./api";
 import { Pager } from "./Pager";
 import { CalendarDays, Wallet, CreditCard } from "lucide-react";
 type Info = {
+  preference?:string;
   gateway: boolean;
   active: boolean;
   until: string | null;
@@ -119,6 +120,16 @@ export function Subscriptions() {
   return (
     <div className="account subscriptionPage">
       {(notice || error) && <p role="status">{error || notice}</p>}
+      <details className="note">
+        <summary>نظرسنجی قیمت اشتراک ماهانه</summary>
+        <p>با این امکانات کدام طرح را انتخاب می‌کنید؟ انتخاب شما فقط برای بررسی قیمت است و هیچ مبلغی دریافت یا اشتراکی فعال نمی‌شود.</p>
+        <div className="chips">{Object.entries({free:"رایگان · ۳۰ محصول",pro:"حرفه‌ای · ۵۰۰ محصول · ۳۹۹ هزار تومان",plus:"پیشرفته · نامحدود · ۷۹۹ هزار تومان",none:"هیچ‌کدام"}).map(([key,title])=>
+        <button key={key} className={data.preference===key?"":"light"} disabled={busy} aria-pressed={data.preference===key} onClick={async()=>{
+          wait(true);
+          try{await api("subscriptions/interest","POST",{preference:key});set({...data,preference:key});say("نظر شما ثبت شد.")}
+          catch(e){say((e as Error).message)}finally{wait(false)}
+        }}>{title}</button>)}</div>
+      </details>
       <div className="dashSplit">
         <section>
           <div className="dashHead">
