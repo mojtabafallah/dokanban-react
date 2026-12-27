@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from "react";
+import {onLive} from "./live";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ImagePlus, Pause, Play, ShoppingBag, Trash2, X } from "lucide-react";
 import { api, date, number, type Product } from "./api";
 import { preparePhoto } from "./preparePhoto";
@@ -45,12 +46,12 @@ function useStories(path: string, session = "buyer") {
     }
     function resume() { if (!document.hidden) void load(); }
     void load();
-    const poll = setInterval(resume, 60000);
+    const poll = onLive("story",()=>resume());
     document.addEventListener("visibilitychange", resume);
     return () => {
       active = false;
       clearTimeout(timer);
-      clearInterval(poll);
+      poll();
       document.removeEventListener("visibilitychange", resume);
     };
   }, [path, session, revision]);

@@ -1,3 +1,5 @@
+import {SavedOrders} from "./Receipts";
+import {onLive} from "./live";
 import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
 import { Package, RefreshCw, X } from "lucide-react";
@@ -74,10 +76,11 @@ export function BuyerOrders({
               <X size={18} />
             </button>
           </header>
+          <SavedOrders slug={slug}/>
           {token ? (
             <History slug={slug} phone={phone} selected={tracking} />
           ) : (
-            <ChatLogin login={login} orders />
+            <details className="shopPolicies"><summary>ورود اختیاری برای دیدن سفارش‌های حساب کاربری</summary><ChatLogin login={login} orders /></details>
           )}
         </dialog>
       )}
@@ -101,7 +104,7 @@ function History({
   const [active, expand] = useState(selected);
   useEffect(() => {
     let live = true;
-    let timer: number;
+    const stop=onLive("order-paid order-cancelled",()=>void load());
     async function load() {
       try {
         const result = await api<{ orders: Order[]; more: boolean }>(
@@ -119,14 +122,12 @@ function History({
           warn(
             err instanceof Error ? err.message : "دریافت سفارش‌ها انجام نشد",
           );
-      } finally {
-        if (live) timer = window.setTimeout(load, 30000);
       }
     }
     void load();
     return () => {
       live = false;
-      clearTimeout(timer);
+      stop();
     };
   }, [slug, page, revision]);
   function change(n: number) {

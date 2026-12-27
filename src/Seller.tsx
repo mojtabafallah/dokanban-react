@@ -1,3 +1,4 @@
+import {onLive} from "./live";
 import {Counter,ImportCatalog} from "./Counter";
 import { ProductChat } from "./ProductChat";
 import { Loader } from "./Loader";
@@ -13,7 +14,7 @@ import { Panel } from "./Panel";
 import { Festivals } from "./Festivals";
 import { useStoreTheme } from "./theme";
 import { StoreColor } from "./StoreColor";
-import { Activity, ProductQR } from "./Activity";
+import { Activity } from "./Activity";
 import { Account } from "./Account";
 import { Commerce } from "./Commerce";
 import { Categories } from "./Categories";
@@ -23,11 +24,11 @@ import {
   api,
   type Category,
   digits,
-  number,
+
   type Store,
   type Product,
 } from "./api";
-import { Photo } from "./Photo";
+import {ProductShelf,type ShelfTab} from "./ProductShelf";
 
 function Login() {
   const [mobile, setMobile] = useState("");
@@ -135,7 +136,7 @@ function Products() {
   const [items, setItems] = useState<Product[]>([]);
   const [editing, edit] = useState<Product | null>();
   const [error, setError] = useState("");
-  const [query, search] = useState("");
+  const [tab,setTab]=useState<ShelfTab>("all");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -164,18 +165,18 @@ function Products() {
         if(live)setItems(list);
       }catch{ /* Keep the last snapshot until the next refresh. */ }
     }
-    const timer=setInterval(updateStock,30000);
+    const timer=onLive("order stock status rating",()=>updateStock());
     window.addEventListener("hashchange",updateStock);
     document.addEventListener("visibilitychange",updateStock);
-    return ()=>{live=false;clearInterval(timer);window.removeEventListener("hashchange",updateStock);document.removeEventListener("visibilitychange",updateStock)};
+    return ()=>{live=false;timer();window.removeEventListener("hashchange",updateStock);document.removeEventListener("visibilitychange",updateStock)};
   },[]);
   async function change(path: string, method: string, data?: object) {
     setError("");
     setBusy(true);
     try {
-      await api(path, method, data);
+      const result=await api<{product?:Product}>(path, method, data);
       edit(undefined);
-      search("");
+      setTab(method==="DELETE"?"trash":result.product?.is_available?"published":"draft");
       setItems(await api<Product[]>("products"));
     } catch (e) {
       setError((e as Error).message);
@@ -253,64 +254,7 @@ function Products() {
               <input readOnly dir="ltr" value={store.store_url||location.origin+"/shop/"+store.slug} onFocus={e=>e.target.select()}/>
               </section>;
             case "products":
-              return (
-                <>
-                  <input
-                    type="search"
-                    value={query}
-                    placeholder="جستجوی محصول"
-                    onChange={(e) => search(e.target.value)}
-                  />
-                  {!items.length && !error && (
-                    <p>اولین محصول را با نام، قیمت و تعداد ثبت کنید.</p>
-                  )}
-                  {items
-                    .filter((p) => p.name.includes(query.trim()) || p.barcode?.includes(digits(query.trim())) || p.variants.some(v=>v.sku?.includes(digits(query.trim()))))
-                    .map((p) => (
-                      <article key={p.id} className="row">
-                        <Photo item={p} />
-                        <div>
-                          <strong>{p.name}</strong>
-                          {p.is_available && (
-                            <ProductQR slug={store.slug} product={p} />
-                          )}{" "}
-                          <small>
-                            {
-                              categories.find((c) => c.id === p.category_id)
-                                ?.name
-                            }{" "}
-                            {p.variants.length
-                              ? number(p.variants.length) + " تنوع"
-                              : ""}
-                          </small>
-                          <div>
-                            {number(p.price)} تومان
-                            <div className="stockSummary">
-                              <span>انبار {number(p.stock)}</span>
-                              <span className={p.reserved?"heldUnits":""}>رزرو شده {number(p.reserved??0)}</span>
-                              <strong>قابل فروش {number(Math.max(0,p.stock-(p.reserved??0)))}</strong>
-                            </div>
-                            {!!p.reserved && <>
-                              {p.variants.filter(v=>v.reserved).map(v=><small key={v.id}>{Object.values(v.options).join(" · ")} · {number(v.reserved!)} عدد رزرو شده</small>)}
-                              <a href="#orders">مشاهده سفارش‌های رزرو شده</a>
-                            </>}
-                          </div>
-                          {!p.is_available && <small>پنهان از ویترین</small>}
-                        </div>
-                        <button
-                          className="light"
-                          onClick={() => {
-                            edit(p);
-                            setError("");
-                          }}
-                        >
-                          ویرایش
-                        </button>
-                        <button className="light" onClick={()=>{setError("");edit({...p,id:0,sale_price:null,sale_ends_at:null,sale_starts_at:null,barcode:null,name:p.name+" (کپی)",stock:0,images:[],is_available:false,variants:p.variants.map(v=>({...v,id:0,stock:0,sku:null,photo:null,sale_price:null,sale_ends_at:null,sale_starts_at:null}))})}}>کپی</button>
-                      </article>
-                    ))}
-                </>
-              );
+              return <ProductShelf items={items} categories={categories} tab={tab} setTab={setTab} slug={store.slug} edit={p=>{edit(p);setError("")}} refresh={async()=>setItems(await api<Product[]>("products"))}/>;
           }
         }}
       </Panel>

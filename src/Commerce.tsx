@@ -228,7 +228,7 @@ export function Commerce({ section }: { section: Section }) {
           {coupon ? (
             <>
               <label>
-                شماره‌های مجاز (اختیاری)
+                برای کد عمومی این بخش را خالی بگذارید
                 <textarea
                   name="phones"
                   placeholder="هر شماره در یک خط؛ خالی یعنی همه"
@@ -246,7 +246,7 @@ export function Commerce({ section }: { section: Section }) {
                   />
                 </label>
                 <label>
-                  هر نفر
+                  هر حساب یا مرورگر مهمان
                   <input
                     name="per_customer"
                     inputMode="numeric"

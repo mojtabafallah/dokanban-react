@@ -1,3 +1,5 @@
+import {OrderBell} from "./OrderBell";
+import {onLive} from "./live";
 import { Loader } from "./Loader";
 import { useChatCount } from "./useChatCount";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -78,6 +80,7 @@ export function Panel({
   children: (page: Page, count: (v: number) => void) => ReactNode;
   add: () => void;
 }) {
+  const [pending,setPending]=useState(0);
   const [today] = useState(() => new Date());
   const [page, set] = useState(current);
   const chatCount = useChatCount("chats", "seller");
@@ -105,10 +108,10 @@ export function Panel({
           .catch(() => {});
     }
     refresh();
-    const timer = setInterval(refresh, 45000);
+    const timer = onLive("order comment chat announcement",()=>refresh());
     return () => {
       active = false;
-      clearInterval(timer);
+      timer();
     };
   }, [page, store.name]);
   const menu = (
@@ -136,6 +139,7 @@ export function Panel({
             >
               <Icon />
               {label}
+              {k==="orders"&&pending>0&&<b>{number(pending)} در انتظار پرداخت</b>}
               {k === "chats" && chatCount > 0 && <b>{number(chatCount)}</b>}
               {k === "inbox" && unread > 0 && <b>{number(unread)}</b>}
             </a>
@@ -146,6 +150,11 @@ export function Panel({
         className="signout"
         onClick={async () => {
           try {
+            try{
+              const reg=await navigator.serviceWorker?.getRegistration();
+              const sub=await reg?.pushManager?.getSubscription();
+              if(sub){await sub.unsubscribe();await api("orders/push","POST",{endpoint:sub.endpoint,remove:true})}
+            }catch{/* Logout must work offline. */}
             await api("auth/logout", "POST");
           } finally {
             sessionStorage.removeItem("seller");
@@ -191,6 +200,7 @@ export function Panel({
           </a>
         </header>
         <main>
+          <OrderBell pending={pending} update={setPending}/>
           <div className="panelTitle">
             <div>
               <h1>{pages[page][0]}</h1>

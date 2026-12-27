@@ -7,7 +7,7 @@ export default defineConfig(({ command }) => ({
   publicDir: false,
   server: {
     proxy: Object.fromEntries(
-      ["/api", "/storage", "/fonts", "/brand"].map((path) => [
+      ["/dokban-alerts.js","/api", "/storage", "/fonts", "/brand"].map((path) => [
         path,
         "http://127.0.0.1:8000",
       ]),

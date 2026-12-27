@@ -1,3 +1,4 @@
+import {onLive} from "./live";
 import { PersianDate } from "./PersianDate";
 import { localDay as day, jalali, first, move, iso } from "./calendar";
 import { useEffect, useState } from "react";
@@ -280,11 +281,11 @@ export function Activity({ view }: { view: "live" | "orders" | "stats" }) {
       }
     }
     void refresh();
-    const timer = setInterval(refresh, 10000);
+    const timer = onLive("visit",()=>refresh());
     document.addEventListener("visibilitychange", refresh);
     return () => {
       live = false;
-      clearInterval(timer);
+      timer();
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [view]);

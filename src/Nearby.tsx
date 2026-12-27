@@ -1,10 +1,11 @@
+import {usePriceTools} from "./PriceTools";
 import { MobileDock } from "./MobileDock";
 import { Loader } from "./Loader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ArrowRight, LocateFixed, MapPin, Navigation, Search, ShoppingBag, Store } from "lucide-react";
-import { api, imageUrl, number, digits } from "./api";
+import { api, imageUrl, number } from "./api";
 import { distanceKm, parsePlace, type Place, type Point } from "./geo";
 import "./nearby.css";
 
@@ -132,8 +133,8 @@ export default function Nearby() {
   const [error, fail] = useState("");
   const [retry, refresh] = useState(0);
   const [goods,findGoods]=useState(false);
-  const [limit,cap]=useState("");
-  const term = new URLSearchParams({q:query.trim(),...(goods?{goods:"1",max:limit}:{})}).toString();
+  const pricing=usePriceTools();
+  const term = new URLSearchParams({q:query.trim(),...(goods?{goods:"1",max:pricing.max,min:pricing.min}:{})}).toString();
   const back = new URLSearchParams(location.search).get("from");
   useEffect(() => { document.title = "اطراف من | دکان‌بان"; }, []);
   useEffect(() => {
@@ -168,7 +169,7 @@ export default function Nearby() {
       <button aria-pressed={!goods} className={goods?"light":""} onClick={()=>findGoods(false)}>فروشگاه‌ها</button>
       <button aria-pressed={goods} className={goods?"":"light"} onClick={()=>findGoods(true)}>کجا پیدا می‌شه؟</button>
     </div>
-    {goods && <label>سقف قیمت به تومان (اختیاری)<input inputMode="numeric" placeholder="بدون محدودیت" value={limit?number(+limit):""} onChange={e=>cap(digits(e.target.value).replace(/\D/g,"").slice(0,12))}/></label>}
+    {goods&&pricing.tools}
     <div className="shopSearch"><Search size={20} /><input type="search" maxLength={80} aria-label="جستجوی مغازه" placeholder={goods?"مثلاً کفش نایک ۴۱":"نام مغازه، محله یا محصول"} value={query} onChange={e => search(e.target.value)} /></div>
     <section className="locationBox">
       <Locate choose={choose} />
@@ -194,7 +195,7 @@ export default function Nearby() {
               {shop.distance !== undefined && <b>{shop.place?.approximate && "حدود "}{shop.distance < 1 ? number(Math.round(shop.distance*1000)) + " متر" : number(+shop.distance.toFixed(1)) + " کیلومتر"}</b>}
             </header>
             <p>{shop.address || "نشانی ثبت نشده"}</p>
-            {shop.goods && <div className="goodsStrip">{shop.goods.map(g=>
+            {shop.goods && <div className="goodsStrip">{shop.goods.slice().sort(pricing.compare).map(g=>
               <a key={g.id} href={"/shop/"+shop.slug+"?product="+g.id+(g.variant?"&variant="+g.variant:"")}>
                 {g.image && <img loading="lazy" src={imageUrl(g.image)} alt=""/>}
                 <strong>{g.name}</strong><small>{g.label}</small><b>{number(g.price)} تومان</b>

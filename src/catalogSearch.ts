@@ -15,11 +15,12 @@ export function indexCatalog(products: Product[], categories: Category[]) {
     const name = normalizeSearch(product.name);
     const base = [name, normalizeSearch(names.get(product.category_id ?? 0) ?? ""),
       normalizeSearch(product.description ?? "")].join(" ");
-    const variants = product.variants.map(v => ({
+    const variants: {variant:Product['variants'][number]|undefined;text:string}[] = product.variants.map(v => ({
       variant: v,
       text: base + " " + normalizeSearch(Object.values(v.options).join(" ")),
     }));
-    return { product, name, variants: variants.length ? variants : [{ variant: undefined, text: base }] };
+    if(!variants.length)variants.push({variant:undefined,text:base});
+    return { product, name, variants };
   });
 }
 

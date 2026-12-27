@@ -1,6 +1,8 @@
+import {subscribe} from "./live";
 export type Category = { id: number; name: string };
 export type Product = {
   barcode?: string|null;
+  views?:number;rating?:number|null;rating_count?:number;
   likes?: number;
   comments?: number;
   id: number;
@@ -67,6 +69,11 @@ export async function api<T>(
 ): Promise<T> {
   const token = sessionStorage.getItem(session);
   const headers: Record<string, string> = { Accept: "application/json" };
+  if(session==="buyer" || path.startsWith("explore")){
+    let key=localStorage.getItem("visitor");
+    if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("visitor",key)}
+    headers["X-Visitor"]=key;
+  }
   if (token && !path.startsWith("public/"))
     headers.Authorization = "Bearer " + token;
   if (data && !(data instanceof FormData))
@@ -80,18 +87,18 @@ export async function api<T>(
     sessionStorage.removeItem(session);
     location.reload();
   }
+  subscribe(response.headers.get("X-Live"));
   const json = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const trace = response.headers.get("X-Request-ID");
     const message =
-      response.status >= 500
+      response.status===503 && path.endsWith("/sms") ? "ارسال پیامک فعلاً در دسترس نیست. لینک را ذخیره یا به اشتراک بگذارید." : response.status >= 500
         ? "خطای سرور"
         : response.status === 403
           ? "این شماره دسترسی فروشندگی ندارد."
           : response.status === 404
             ? "فروشگاه در دسترس نیست."
             : json.message || "درخواست انجام نشد.";
-    throw Error(trace ? message + " — کد پیگیری " + trace : message);
+    throw Error(message);
   }
   return json;
 }

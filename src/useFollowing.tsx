@@ -1,3 +1,4 @@
+import {onLive} from "./live";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { ChatLogin } from "./ProductChat";
@@ -27,11 +28,11 @@ export function useFollowing(buyer: string, login: (token: string) => void) {
       }
     }
     void refresh();
-    const timer = setInterval(refresh, 60000);
+    const timer = onLive("catalog story",()=>refresh());
     document.addEventListener("visibilitychange", refresh);
     return () => {
       active = false;
-      clearInterval(timer);
+      timer();
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [buyer, busy, revision]);

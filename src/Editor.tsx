@@ -286,7 +286,7 @@ export function Editor({
         description: f.get("description"),
         category_id: category || null,
         revision: item?.revision,
-        is_available: f.has("visible"),
+        is_available: ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null)?.value === "publish",
         sale_price: rows.length ? null : (simple.sale ?? null),
         sale_starts_at: rows.length ? null : (simple.start ?? null),
         sale_ends_at: rows.length ? null : (simple.end ?? null),
@@ -599,31 +599,25 @@ export function Editor({
             description.current.value=[title.current.value,...Array.from(options,([k,values])=>k+"‌های موجود · "+[...values].join("، ")),"برای راهنمایی بیشتر از گفت‌وگو با فروشنده استفاده کنید."].join("\n").slice(0,2000);
           }}>ساخت توضیح از ویژگی‌ها</button>
         </label>
-        <label>
-          <input
-            type="checkbox"
-            name="visible"
-            defaultChecked={item?.is_available ?? true}
-          />{" "}
-          نمایش در ویترین
-        </label>
+
         {!!item?.id && (
           <button className="danger"
             type="button"
             disabled={busy}
             onClick={() => {
-              if (confirm("این محصول حذف شود؟"))
-                void change("products/" + item.id, "DELETE");
+              if (confirm("محصول به سطل زباله منتقل شود؟ بعداً می‌توانید آن را بازیابی کنید."))
+                void change("products/" + item.id, "DELETE", {revision:item.revision});
             }}
           >
-            حذف محصول
+            انتقال به سطل زباله
           </button>
         )}
         <footer>
           {(issue || error) && <p role="alert">{issue || error}</p>}
-          <button disabled={busy}>
-            {busy ? <Loader size="compact" label="ذخیره محصول" /> : "ذخیره محصول"}
-          </button>
+          <div className="saveProduct">
+            <button disabled={busy} value={item?.is_available?"publish":"draft"}>{busy?<Loader size="compact" label="ذخیره محصول"/>:item?.is_available?"ذخیره تغییرات":"ذخیره پیش‌نویس"}</button>
+            <button disabled={busy} className={item?.is_available?"light":""} value={item?.is_available?"draft":"publish"}>{item?.is_available?"تبدیل به پیش‌نویس":"انتشار"}</button>
+          </div>
         </footer>
       </form>
       {manage && (

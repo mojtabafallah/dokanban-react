@@ -1,0 +1,19 @@
+.customerShortcuts,.allFavorites,.rateProduct{display:grid;gap:10px;margin-block:12px}
+.customerShortcuts{grid-template-columns:1fr 1fr}
+.customerShortcuts button,.brand .customerEntry{font-size:13px;min-height:40px;padding:7px 10px;gap:5px}
+.brand .customerEntry{margin-inline-start:10px}
+@media(max-width:700px){main.storefront:has(.mobileDock)>.brand{justify-content:flex-start;height:56px}.storefront>.brand .customerEntry{margin-inline-start:auto}}
+.savedProduct{display:flex;align-items:center;padding:10px;border:1px solid var(--line);border-radius:16px;background:white;gap:8px}
+.savedProduct>a{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-decoration:none;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.savedProduct a div{display:grid;gap:4px}
+.savedProduct small,.productScore{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.savedProduct b{font-size:13px;color:var(--accent)}
+.savedProduct img{width:72px;height:72px;border-radius:12px;object-fit:contain;background:var(--surface)}
+.savedProduct button{min-width:42px;padding:8px}
+.rateProduct{background:var(--surface);padding:12px;border-radius:14px;grid-template-columns:auto auto;align-items:center;font-size:14px}
+.rateProduct .productScore{justify-self:end}
+.rateProduct>div,.rateProduct>small:not(.productScore){grid-column:1/-1;display:flex;justify-content:center}
+.rateProduct>div button{background:transparent;padding:6px;min-height:44px;width:20%;max-width:52px;border:0}
+.rateProduct>div button:hover{background:#ffedc5}
+.exploreGrid .rateEntry{background:transparent;justify-content:center;min-height:40px;padding:4px;color:var(--accent);font-size:12px;border:0}
+

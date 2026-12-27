@@ -1,3 +1,4 @@
+import {onLive} from "./live";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { api, type Store } from "./api";
 
@@ -34,7 +35,7 @@ export function useStoreTheme(store?: Store) {
         /* Keep the last saved palette when offline. */
       }
     };
-    const timer = setInterval(refresh, 30000);
+    const timer = onLive("theme",()=>refresh());
     document.addEventListener("visibilitychange", refresh);
     const channel =
       typeof BroadcastChannel !== "undefined"
@@ -43,7 +44,7 @@ export function useStoreTheme(store?: Store) {
     if (channel) channel.onmessage = refresh;
     return () => {
       active = false;
-      clearInterval(timer);
+      timer();
       channel?.close();
       document.removeEventListener("visibilitychange", refresh);
     };

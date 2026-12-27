@@ -1,84 +1,63 @@
-import { useEffect, useRef, useState } from "react";
-import { api, type Product } from "./api";
+import {useEffect,useState} from "react";
+import {api} from "./api";
 
-function readGuest(key: string): number[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(stored) ? [...new Set(stored.filter(Number.isSafeInteger))] : [];
-  } catch {
-    return [];
-  }
+export type Favorite = {id:number;name:string;slug:string;store:string;image?:string;price:number;available:boolean;rating?:number;rating_count:number};
+const key="favorites:all-stores";
+function guestIds():number[]{
+ const ids=new Set<number>();
+ for(const name of Object.keys(localStorage).filter(k=>k.startsWith("favorites:"))){
+   try{
+    const list=JSON.parse(localStorage.getItem(name)??"[]");
+    if(Array.isArray(list))for(const id of list)if(Number.isSafeInteger(id)&&id>0)ids.add(id);
+   }catch{/* Ignore invalid legacy entries. */}
+ }
+ return [...ids];
 }
-
-export function useFavorites(slug: string, buyer: string, products?: Product[]) {
-  const key = "favorites:" + slug;
-  const path = "shops/" + encodeURIComponent(slug) + "/favorites";
-  const [ids, setIds] = useState<number[]>(() => buyer ? [] : readGuest(key));
-  const [busy, setBusy] = useState(!!buyer);
-  const [error, setError] = useState("");
-  const [revision, retry] = useState(0);
-  const [owner, setOwner] = useState(buyer);
-  if (owner !== buyer) {
-    setOwner(buyer);
-    setIds(buyer ? [] : readGuest(key));
-    setBusy(!!buyer);
-    setError("");
-  }
-  const generation = useRef(0);
-  const ready = !!products;
-  const productIds = useRef<number[]>([]);
-  useEffect(() => {
-    productIds.current = products?.map(p => p.id) ?? [];
-  }, [products]);
-
-  useEffect(() => {
-    generation.current++;
-    if (!ready || !buyer) return;
-    let active = true;
-    const guest = readGuest(key);
-    async function sync() {
-      const visible = new Set(productIds.current);
-      const pending = guest.filter(id => visible.has(id));
-      for (let i = 0; i < pending.length; i += 100) {
-        await api(path, "POST", { ids: pending.slice(i, i + 100) }, "buyer");
-        if (!active) return;
-      }
-      const data = await api<{ ids: number[] }>(path, "GET", undefined, "buyer");
-      if (!active) return;
-      setIds(data.ids);
-      if (pending.length) localStorage.removeItem(key);
-    }
-    void sync().catch(() => {
-      if (active) setError("همگام‌سازی علاقه‌مندی‌ها انجام نشد.");
-    }).finally(() => {
-      if (active) setBusy(false);
-    });
-    return () => { active = false; };
-  }, [buyer, path, key, ready, revision]);
-
-  async function toggle(id: number) {
-    if (busy || error) return;
-    const current = generation.current;
-    const saved = ids.includes(id);
-    const next = saved ? ids.filter(n => n !== id) : [id, ...ids];
-    setBusy(true);
-    try {
-      if (!buyer) localStorage.setItem(key, JSON.stringify(next));
-      else if (saved) await api(path + "/" + id, "DELETE", undefined, "buyer");
-      else await api(path, "POST", { ids: [id] }, "buyer");
-      if (current === generation.current) setIds(next);
-    } catch {
-      if (current === generation.current) setError("تغییر علاقه‌مندی‌ها ذخیره نشد.");
-    } finally {
-      if (current === generation.current) setBusy(false);
-    }
-  }
-  const byId = new Map(products?.map(p => [p.id, p]));
-  const items = ids.map(id => byId.get(id)).filter((p): p is Product => !!p);
-  function reload() {
-    setError("");
-    setBusy(!!buyer);
-    retry(n => n + 1);
-  }
-  return { items, saved: new Set(ids), busy, toggle, error, reload };
+function persist(ids:number[]){
+ localStorage.setItem(key,JSON.stringify(ids));
+ for(const name of Object.keys(localStorage))if(name.startsWith("favorites:")&&name!==key)localStorage.removeItem(name);
+}
+export function useFavorites(buyer:string){
+ const [items,set]=useState<Favorite[]>([]);
+ const [busy,wait]=useState(true);
+ const [error,warn]=useState("");
+ const [revision,retry]=useState(0);
+ const [owner,change]=useState(buyer);
+ if(owner!==buyer){change(buyer);set([]);wait(true);warn("")}
+ useEffect(()=>{
+   let active=true;
+   async function load(){
+     const ids=guestIds();
+     if(!buyer&&!ids.length){if(active){set([]);wait(false)}return}
+     const path=buyer?"favorites/sync":"favorites/list";
+     let rows:Favorite[]=[];
+     for(let i=0;i<Math.max(1,ids.length);i+=1000){
+       const data=await api<Favorite[]>(path,"POST",{ids:ids.slice(i,i+1000)},"buyer");
+       if(!active)return;
+       rows=buyer?data:rows.concat(data);
+     }
+     if(buyer&&ids.length)persist([]);
+     set(rows);
+   }
+   void load().catch(()=>{if(active)warn("دریافت علاقه‌مندی‌ها انجام نشد.")}).finally(()=>{if(active)wait(false)});
+   return ()=>{active=false};
+ },[buyer,revision]);
+ function reload(){warn("");wait(true);retry(n=>n+1)}
+ const saved=new Set(items.map(x=>x.id));
+ async function toggle(id:number,slug:string){
+   if(busy)return;
+   wait(true);warn("");
+   try{
+     if(buyer){
+       const path="shops/"+encodeURIComponent(slug)+"/favorites";
+       if(saved.has(id))await api(path+"/"+id,"DELETE",undefined,"buyer");
+       else await api(path,"POST",{ids:[id]},"buyer");
+     }else{
+       const ids=guestIds().filter(n=>n!==id);
+       persist(saved.has(id)?ids:[id,...ids]);
+     }
+     reload();
+   }catch{warn("ذخیره تغییر انجام نشد.");wait(false)}
+ }
+ return {items,busy,error,saved,toggle,reload};
 }
