@@ -2,6 +2,7 @@ import {AccountButton,FavoritesList,Score,Stars} from "./Customer";
 import {usePriceTools} from "./PriceTools";
 import {onLive} from "./live";
 import {ReceiptNotice} from "./Receipts";
+import { Menu, Wallet, UserRound, Package, Heart, History, LayoutGrid } from "lucide-react";
 import { MobileDock } from "./MobileDock";
 import { BuyerOrders } from "./BuyerOrders";
 import { Loader } from "./Loader";
@@ -64,6 +65,7 @@ function visit(slug: string, product_id?: number, kind = product_id ? "view" : q
 function Shop({ slug }: { slug: string }) {
   const cart = useCart(slug);
   const [tracking, track] = useState<number | null>(null);
+  const shopMenu = useRef<HTMLDialogElement>(null);
   const [accountShortcut, setAccountShortcut] = useState<"profile" | "wallet" | null>(null);
   const [buyer, login] = useState(sessionStorage.getItem("buyer") || "");
   const follows = useFollowing(buyer, login);
@@ -328,7 +330,12 @@ function Shop({ slug }: { slug: string }) {
   }
   return (
     <LoadingLogo.Provider value={store.logo ? imageUrl(store.logo) : null}>
-      <div className="brand"><img src="/brand/dokban.svg" width="44" height="44" alt="دکان‌بان" /><span>دکان‌بان</span><AccountButton buyer={buyer} login={login}/></div>
+      <div className="brand">
+        <button type="button" className="shopMore" aria-haspopup="dialog" onClick={() => shopMenu.current?.showModal()}>
+          <Menu size={21} aria-hidden="true"/>بیشتر
+          {unread > 0 && <b>{number(unread)}</b>}
+        </button>
+        <img src="/brand/dokban.svg" width="44" height="44" alt="دکان‌بان" /><span>دکان‌بان</span><AccountButton buyer={buyer} login={login}/></div>
       {chat !== undefined && (
         <ProductChat
           slug={slug}
@@ -349,17 +356,17 @@ function Shop({ slug }: { slug: string }) {
         phone={store.mobile}
       />
       <MobileDock page="shop" from={slug} query={query} onSearch={term => { showSaved(false); filter(0); search(term) }} shop={{
-        count: cart.count, cart: () => cart.show(true), unread,
+        count: cart.count, cart: () => cart.show(true), menu: shopMenu,
 
         actions: [
-          ["کیف پول", () => setAccountShortcut("wallet")],
-          ["حساب کاربری", () => setAccountShortcut("profile")],
-          ["ثبت درخواست", () => openChat({id:0,name:"ثبت درخواست از فروشگاه"})],
-          ["گفت‌وگوها" + (unread ? " (" + number(unread) + ")" : ""), () => openChat(null)],
-          ["سفارش‌های من", () => track(0)],
-          ["علاقه‌مندی‌ها", () => {showSaved(true); document.getElementById("collection")?.scrollIntoView()}],
-          ["بازدیدهای اخیر",()=>{showSaved(false);browse("recent");search("");filter(0);document.getElementById("collection")?.scrollIntoView()}],
-          ["همه محصولات", () => {browse("all");showSaved(false); search(""); filter(0); window.scrollTo(0,0)}],
+          [Wallet, "کیف پول", () => setAccountShortcut("wallet")],
+          [UserRound, "حساب کاربری", () => setAccountShortcut("profile")],
+          [MessageSquarePlus, "ثبت درخواست", () => openChat({id:0,name:"ثبت درخواست از فروشگاه"})],
+          [MessageCircle, "گفت‌وگوها" + (unread ? " (" + number(unread) + ")" : ""), () => openChat(null)],
+          [Package, "سفارش‌های من", () => track(0)],
+          [Heart, "علاقه‌مندی‌ها", () => {showSaved(true); document.getElementById("collection")?.scrollIntoView()}],
+          [History, "بازدیدهای اخیر",()=>{showSaved(false);browse("recent");search("");filter(0);document.getElementById("collection")?.scrollIntoView()}],
+          [LayoutGrid, "همه محصولات", () => {browse("all");showSaved(false); search(""); filter(0); window.scrollTo(0,0)}],
         ],
       }} />
       <ReceiptNotice slug={slug} open={()=>track(0)}/>

@@ -20,6 +20,7 @@
   .mobileDock [aria-current=page],.mobileDock :is(a,button):active{background:var(--soft,#edf3ff);color:var(--accent,#184ccc)}
   .mobileDock button.dockCart{background:var(--primary);color:var(--on-primary)}
   .mobileDock b{position:absolute;top:-3px;right:3px;background:#bf1645;color:white;border:2px solid white;border-radius:18px;padding:0 4px;min-width:21px;font-size:12px}
+}
   body:has(.dockSheet[open]){overflow:hidden}
   dialog.dockSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:100%;max-height:85dvh;border:0;padding:0;border-radius:24px 24px 0 0;background:var(--surface,#fff);color:var(--ink)}
   .dockSheet::backdrop{background:#07163770}
@@ -38,7 +39,7 @@
     display:grid;grid-template-columns:1fr;align-content:start;gap:10px;
     min-height:100%;padding:22px 18px calc(22px + env(safe-area-inset-bottom))
   }
-  .dockDrawer section :is(button,a){width:100%;min-height:54px}
+  .dockDrawer section > :is(button,a){display:flex;align-items:center;justify-content:flex-start;gap:12px;padding-inline:16px;width:100%;min-height:54px}
   .dockDrawer section div{margin-bottom:8px}
   @keyframes dockDrawerIn{
     from{transform:translateX(100%)}
@@ -47,7 +48,6 @@
   @media(prefers-reduced-motion:reduce){
     dialog.dockSheet.dockDrawer{animation:none}
   }
-}
 @media(max-width:700px){
   .mobileDock button.dockSearch{background:var(--primary,#1755db);color:var(--on-primary,#fff)}
   .mobileDock button.dockCart{background:var(--soft,#edf3ff);color:var(--accent,#184ccc)}
@@ -60,3 +60,16 @@
   .dockFinder form > button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:52px;background:var(--primary,#1755db);color:var(--on-primary,#fff)}
   #nearbyResults,.shopSearch{scroll-margin-top:12px}
 }
+
+.brand .shopMore {
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  gap:5px;min-height:44px;padding:0 10px;border-radius:14px;
+  background:var(--soft);color:var(--accent);font-size:13px;font-weight:700;
+}
+.shopMore b{position:absolute;top:-6px;right:-5px;border-radius:12px;background:#bf1645;color:white;padding:0 5px;font-size:12px}
+@media(max-width:400px){
+  .storefront > .brand{gap:5px;font-size:16px;flex-wrap:nowrap}
+  .brand .shopMore,.brand .customerEntry{padding-inline:6px;white-space:nowrap}
+  .storefront > .brand > img{width:34px;height:34px}
+}
+@media(max-width:350px){.storefront > .brand > span{display:none}}

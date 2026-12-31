@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { Compass, MapPin, Search, ShoppingBag, Store, Menu, Users, X } from "lucide-react";
+import { type RefObject, useEffect, useRef } from "react";
+import { Compass, MapPin, Search, ShoppingBag, Store, type LucideIcon, Users, X } from "lucide-react";
 import "./dock.css";
 
 type Props = {
@@ -8,12 +8,12 @@ type Props = {
   query: string;
   following?: boolean;
   onSearch: (term: string) => void;
-  shop?: { count: number; cart: () => void; unread: number;
-    actions: [string, () => void][] };
+  shop?: { count: number; cart: () => void; menu: RefObject<HTMLDialogElement | null>;
+    actions: [LucideIcon, string, () => void][] };
 };
 
 export function MobileDock({ page, from, shop, query, onSearch, following }: Props) {
-  const sheet = useRef<HTMLDialogElement>(null);
+  const sheet = shop?.menu;
   const slug = from && /^[\w-]+$/.test(from) ? from : "";
   const suffix = slug ? "?from=" + slug : "";
   const finder = useRef<HTMLDialogElement>(null);
@@ -61,9 +61,7 @@ export function MobileDock({ page, from, shop, query, onSearch, following }: Pro
         {shop.count>0 && <b>{shop.count.toLocaleString("fa-IR")}</b>}</button>
         : slug && <a href={"/shop/"+slug}><Store/>ویترین</a>}
 
-      {shop ? <button aria-haspopup="dialog" onClick={()=>sheet.current?.showModal()}><Menu/>بیشتر
-        {shop.unread>0 && <b>{shop.unread.toLocaleString("fa-IR")}</b>}</button>
-        : <a aria-current={following ? "page":undefined} href={"/explore"+suffix+"#following"}><Users/>دنبال‌شده‌ها</a>}
+      {!shop && <a aria-current={following ? "page":undefined} href={"/explore"+suffix+"#following"}><Users/>دنبال‌شده‌ها</a>}
     </nav>
     <dialog ref={finder} className="dockSheet dockFinder" aria-label={hint}
       onClick={e=>{if(e.target===finder.current) finder.current.close()}}>
@@ -78,11 +76,11 @@ export function MobileDock({ page, from, shop, query, onSearch, following }: Pro
       </form>
     </dialog>
     {shop && <dialog className="dockSheet dockDrawer" ref={sheet} aria-label="امکانات فروشگاه"
-      onClick={e=>{if(e.target===sheet.current) sheet.current.close()}}>
+      onClick={e=>{if(e.target===sheet?.current) sheet?.current?.close()}}>
       <section>
-        <div><strong>امکانات فروشگاه</strong><button aria-label="بستن" onClick={()=>sheet.current?.close()}><X/></button></div>
-        {shop.actions.map(([label,action])=><button key={label} onClick={()=>{sheet.current?.close();action()}}>{label}</button>)}
-        <a href={"/explore"+suffix+"#following"}>دنبال‌شده‌ها</a>
+        <div><strong>امکانات فروشگاه</strong><button aria-label="بستن" onClick={()=>sheet?.current?.close()}><X/></button></div>
+        {shop.actions.map(([Icon,label,action])=><button key={label} onClick={()=>{sheet?.current?.close();action()}}><Icon size={21} aria-hidden="true"/>{label}</button>)}
+        <a href={"/explore"+suffix+"#following"}><Users size={21} aria-hidden="true"/>دنبال‌شده‌ها</a>
       </section>
     </dialog>}
   </>;
