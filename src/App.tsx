@@ -64,6 +64,7 @@ function visit(slug: string, product_id?: number, kind = product_id ? "view" : q
 function Shop({ slug }: { slug: string }) {
   const cart = useCart(slug);
   const [tracking, track] = useState<number | null>(null);
+  const [accountShortcut, setAccountShortcut] = useState<"profile" | "wallet" | null>(null);
   const [buyer, login] = useState(sessionStorage.getItem("buyer") || "");
   const follows = useFollowing(buyer, login);
   const [chat, openChat] = useState<{ id: number; name: string; draft?: string } | null>();
@@ -221,7 +222,8 @@ function Shop({ slug }: { slug: string }) {
       login={login}
       phone={store.mobile}
       tracking={tracking}
-      track={track}
+      track={track}      openSection={accountShortcut}
+      onOpenSectionHandled={() => setAccountShortcut(null)}
     />
   );
   if (data.expired)
@@ -350,6 +352,8 @@ function Shop({ slug }: { slug: string }) {
         count: cart.count, cart: () => cart.show(true), unread,
 
         actions: [
+          ["کیف پول", () => setAccountShortcut("wallet")],
+          ["حساب کاربری", () => setAccountShortcut("profile")],
           ["ثبت درخواست", () => openChat({id:0,name:"ثبت درخواست از فروشگاه"})],
           ["گفت‌وگوها" + (unread ? " (" + number(unread) + ")" : ""), () => openChat(null)],
           ["سفارش‌های من", () => track(0)],

@@ -1,4 +1,4 @@
-﻿.mobileDock { display:none }
+.mobileDock { display:none }
 @media(max-width:700px){
   html:has(.mobileDock){scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   main:has(nav.mobileDock):is(.storefront,.nearby,.explorePage){padding-bottom:calc(102px + env(safe-area-inset-bottom))}
@@ -27,6 +27,26 @@
   .dockSheet section div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
   .dockSheet section :is(button,a){display:grid;place-items:center;min-height:54px;border-radius:14px;text-decoration:none;background:var(--soft);color:var(--accent);font-size:14px;font-weight:bold}
   .dockSheet section div button{min-height:44px;width:44px;padding:0}
+
+  dialog.dockSheet.dockDrawer{
+    inset:0 0 0 auto;margin:0;width:min(86vw,340px);max-width:340px;
+    height:100dvh;max-height:100dvh;border:0;border-radius:20px 0 0 20px;
+    overflow-y:auto;box-shadow:-12px 0 40px #07163725;
+    animation:dockDrawerIn .24s ease-out
+  }
+  .dockDrawer section{
+    display:grid;grid-template-columns:1fr;align-content:start;gap:10px;
+    min-height:100%;padding:22px 18px calc(22px + env(safe-area-inset-bottom))
+  }
+  .dockDrawer section :is(button,a){width:100%;min-height:54px}
+  .dockDrawer section div{margin-bottom:8px}
+  @keyframes dockDrawerIn{
+    from{transform:translateX(100%)}
+    to{transform:translateX(0)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    dialog.dockSheet.dockDrawer{animation:none}
+  }
 }
 @media(max-width:700px){
   .mobileDock button.dockSearch{background:var(--primary,#1755db);color:var(--on-primary,#fff)}

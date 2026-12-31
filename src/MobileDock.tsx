@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Compass, MapPin, Search, ShoppingBag, Store, Menu, Users, X } from "lucide-react";
 import "./dock.css";
 
@@ -77,7 +77,7 @@ export function MobileDock({ page, from, shop, query, onSearch, following }: Pro
         <button type="submit"><Search size={20}/>نمایش نتایج</button>
       </form>
     </dialog>
-    {shop && <dialog className="dockSheet" ref={sheet} aria-label="امکانات فروشگاه"
+    {shop && <dialog className="dockSheet dockDrawer" ref={sheet} aria-label="امکانات فروشگاه"
       onClick={e=>{if(e.target===sheet.current) sheet.current.close()}}>
       <section>
         <div><strong>امکانات فروشگاه</strong><button aria-label="بستن" onClick={()=>sheet.current?.close()}><X/></button></div>

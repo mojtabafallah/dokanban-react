@@ -1,9 +1,10 @@
 import {SavedOrders} from "./Receipts";
 import {onLive} from "./live";
 import { Loader } from "./Loader";
+import { CustomerWallet } from "./CustomerWallet";
 import { useEffect, useState } from "react";
-import { Package, RefreshCw, X } from "lucide-react";
-import { api, date, number } from "./api";
+import { Package, RefreshCw, X, UserRound } from "lucide-react";
+import { api, date, number, digits } from "./api";
 import { ChatLogin } from "./ProductChat";
 import "./buyerOrders.css";
 
@@ -42,21 +43,34 @@ type Props = {
   phone: string;
   tracking: number | null;
   track: (id: number | null) => void;
+  openSection?: "profile" | "wallet" | null;
+  onOpenSectionHandled?: () => void;
 };
 export function BuyerOrders({
-  slug,
-  token,
-  login,
-  phone,
-  tracking,
-  track,
+  slug, token, login, phone, tracking, track, openSection, onOpenSectionHandled,
 }: Props) {
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountSection, setAccountSection] = useState<"profile" | "wallet">("profile");
+
+  useEffect(() => {
+    if (!openSection) return;
+    setAccountSection(openSection);
+    setAccountOpen(true);
+    onOpenSectionHandled?.();
+  }, [openSection, onOpenSectionHandled]);
   return (
     <>
       <button className="light chatEntry" onClick={() => track(0)}>
         <Package size={19} />
         سفارش‌های من
       </button>
+      <button className="light chatEntry" onClick={() => { setAccountSection("profile"); setAccountOpen(true); }}>
+        <UserRound size={19} />
+        حساب کاربری
+      </button>
+      {accountOpen && (
+        <CustomerAccount close={() => setAccountOpen(false)} login={login} slug={slug} token={token} phone={phone} initialSection={accountSection} />
+      )}
       {tracking !== null && (
         <dialog
           className="cartSheet buyerOrders"
@@ -87,6 +101,189 @@ export function BuyerOrders({
     </>
   );
 }
+type AccountTab = "profile" | "wallet";
+
+function CustomerAccount({
+  close, login, slug, token: initialToken, phone: storePhone, initialSection,
+}: {
+  close: () => void;
+  login: (token: string) => void;
+  slug: string;
+  token: string;
+  phone: string;
+  initialSection: AccountTab;
+}) {
+  const [token, setToken] = useState(initialToken);
+  const [tab, setTab] = useState<AccountTab>(initialSection);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [profileMobile, setProfileMobile] = useState(storePhone || "");
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState("");
+  const [profileMessage, setProfileMessage] = useState("");
+
+  useEffect(() => { setTab(initialSection); }, [initialSection]);
+
+  useEffect(() => {
+    if (!token) {
+      setProfileLoading(false);
+      return;
+    }
+    let active = true;
+    api<{ name?: string | null; mobile?: string }>(
+      "user", "GET", undefined, "buyer",
+    ).then((user) => {
+      if (!active) return;
+      const parts = (user.name || "").trim().split(/\s+/).filter(Boolean);
+      setFirstName(parts.shift() || "");
+      setLastName(parts.join(" "));
+      setProfileMobile(user.mobile || storePhone || "");
+    }).catch((err) => {
+      if (active) setProfileError(err instanceof Error ? err.message : "دریافت اطلاعات حساب ناموفق بود.");
+    }).finally(() => {
+      if (active) setProfileLoading(false);
+    });
+    return () => { active = false; };
+  }, [token, storePhone]);
+
+  async function saveProfile(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setProfileBusy(true);
+    setProfileError("");
+    setProfileMessage("");
+    try {
+      await api("user/customer-profile", "PATCH", {
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+      }, "buyer");
+      setProfileMessage("اطلاعات حساب کاربری ذخیره شد.");
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "ذخیره اطلاعات انجام نشد.");
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+  const [phone, setPhone] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      if (!sent) {
+        await api("auth/send-otp", "POST", { mobile: phone }, "buyer");
+        setSent(true);
+        return;
+      }
+      const result = await api<{ token: string }>(
+        "auth/customer/register",
+        "POST",
+        {
+          mobile: phone,
+          code: digits(String(form.get("code") || "")),
+          first_name: String(form.get("first_name") || "").trim(),
+          last_name: String(form.get("last_name") || "").trim(),
+        },
+        "buyer",
+      );
+      sessionStorage.setItem("buyer", result.token);
+      login(result.token);
+      setToken(result.token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ثبت‌نام انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog
+      className="cartSheet buyerOrders customerAccount customerDashboard"
+      aria-label="حساب کاربری"
+      ref={(el) => { if (el && !el.open) el.showModal(); }}
+      onCancel={close}
+    >
+      <header>
+        <h2>حساب کاربری</h2>
+        <button className="light" type="button" onClick={close} aria-label="بستن">
+          <X size={18} />
+        </button>
+      </header>
+
+      {!token ? (
+        <>
+          <p>برای ساخت حساب کاربری، شماره موبایل خود را تأیید و نام و نام خانوادگی‌تان را وارد کنید.</p>
+          <form className="customerAccountForm" onSubmit={submit}>
+            <label>
+              شماره موبایل
+              <input
+                type="tel" dir="ltr" value={phone}
+                onChange={(e) => setPhone(digits(e.target.value))}
+                placeholder="09xxxxxxxxx" pattern="09[0-9]{9}"
+                maxLength={11} required disabled={sent}
+              />
+            </label>
+            {sent && <>
+              <label>کد پیامک‌شده
+                <input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required />
+              </label>
+              <label>نام
+                <input name="first_name" autoComplete="given-name" required minLength={2} maxLength={80} />
+              </label>
+              <label>نام خانوادگی
+                <input name="last_name" autoComplete="family-name" required minLength={2} maxLength={80} />
+              </label>
+            </>}
+            {error && <p role="alert">{error}</p>}
+            <button type="submit" disabled={busy}>
+              {busy ? "لطفاً صبر کنید..." : sent ? "ساخت حساب کاربری" : "دریافت کد تأیید"}
+            </button>
+            {sent && <button type="button" className="light" disabled={busy}
+              onClick={() => { setSent(false); setError(""); }}>
+              تغییر شماره موبایل
+            </button>}
+          </form>
+        </>
+      ) : (
+        <>
+          <nav className="accountTabs" aria-label="بخش‌های حساب کاربری">
+            <button className={tab === "profile" ? "active" : ""} onClick={() => setTab("profile")}>حساب کاربری</button>
+            <button className={tab === "wallet" ? "active" : ""} onClick={() => setTab("wallet")}>کیف پول</button>
+          </nav>
+          <div className="accountPanel">
+            {tab === "profile" && (
+              <form className="customerProfileForm" onSubmit={saveProfile}>
+                {profileLoading ? <p>در حال دریافت اطلاعات...</p> : <>
+                  <label>نام
+                    <input value={firstName} onChange={(e) => setFirstName(e.target.value)} required minLength={2} maxLength={80} />
+                  </label>
+                  <label>نام خانوادگی
+                    <input value={lastName} onChange={(e) => setLastName(e.target.value)} required minLength={2} maxLength={80} />
+                  </label>
+                  <label>شماره موبایل
+                    <input value={profileMobile} readOnly dir="ltr" />
+                  </label>
+                  {profileError && <p role="alert">{profileError}</p>}
+                  {profileMessage && <p role="status">{profileMessage}</p>}
+                  <button type="submit" disabled={profileBusy}>
+                    {profileBusy ? "در حال ذخیره..." : "ذخیره تغییرات"}
+                  </button>
+                </>}
+              </form>
+            )}
+            {tab === "wallet" && <CustomerWallet slug={slug} />}
+          </div>
+        </>
+      )}
+    </dialog>
+  );
+}
+
 function History({
   slug,
   phone,
