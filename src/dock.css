@@ -63,13 +63,13 @@
 
 .brand .shopMore {
   position:relative;display:inline-flex;align-items:center;justify-content:center;
-  gap:5px;min-height:44px;padding:0 10px;border-radius:14px;
+  flex:0 0 44px;height:44px;padding:0;border-radius:14px;
   background:var(--soft);color:var(--accent);font-size:13px;font-weight:700;
 }
 .shopMore b{position:absolute;top:-6px;right:-5px;border-radius:12px;background:#bf1645;color:white;padding:0 5px;font-size:12px}
 @media(max-width:400px){
   .storefront > .brand{gap:5px;font-size:16px;flex-wrap:nowrap}
-  .brand .shopMore,.brand .customerEntry{padding-inline:6px;white-space:nowrap}
+  .brand .customerEntry{padding-inline:6px;white-space:nowrap}
   .storefront > .brand > img{width:34px;height:34px}
 }
 @media(max-width:350px){.storefront > .brand > span{display:none}}

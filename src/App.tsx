@@ -331,8 +331,8 @@ function Shop({ slug }: { slug: string }) {
   return (
     <LoadingLogo.Provider value={store.logo ? imageUrl(store.logo) : null}>
       <div className="brand">
-        <button type="button" className="shopMore" aria-haspopup="dialog" onClick={() => shopMenu.current?.showModal()}>
-          <Menu size={21} aria-hidden="true"/>بیشتر
+        <button type="button" className="shopMore" aria-label={unread ? "منوی فروشگاه، " + number(unread) + " پیام خوانده‌نشده" : "منوی فروشگاه"} aria-haspopup="dialog" onClick={() => shopMenu.current?.showModal()}>
+          <Menu size={24} aria-hidden="true"/>
           {unread > 0 && <b>{number(unread)}</b>}
         </button>
         <img src="/brand/dokban.svg" width="44" height="44" alt="دکان‌بان" /><span>دکان‌بان</span><AccountButton buyer={buyer} login={login}/></div>
