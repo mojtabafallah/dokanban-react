@@ -1,11 +1,10 @@
-import {onLive} from "./live";
 import {Counter,ImportCatalog} from "./Counter";
 import { ProductChat } from "./ProductChat";
 import { Loader } from "./Loader";
 import { LoadingLogo } from "./loadingLogo";
 import { StoryManager } from "./Stories";
 import { CommentInbox } from "./Explore";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 const StoreLocation = lazy(() => import("./Nearby").then(m => ({ default: m.StoreLocation })));
 import { BulkPrices } from "./BulkPrices";
 import { PaymentLinks } from "./PaymentLinks";
@@ -14,21 +13,21 @@ import { Panel } from "./Panel";
 import { Festivals } from "./Festivals";
 import { useStoreTheme } from "./theme";
 import { StoreColor } from "./StoreColor";
-import { Activity } from "./Activity";
+import { Activity, ProductQR } from "./Activity";
 import { Account } from "./Account";
 import { Commerce } from "./Commerce";
 import { Categories } from "./Categories";
 import { Editor } from "./Editor";
-import { useEffect, useState, type FormEvent } from "react";
+import { type FormEvent } from "react";
 import {
   api,
   type Category,
   digits,
-
+  number,
   type Store,
   type Product,
 } from "./api";
-import {ProductShelf,type ShelfTab} from "./ProductShelf";
+import { Photo } from "./Photo";
 
 function Login() {
   const [mobile, setMobile] = useState("");
@@ -136,7 +135,7 @@ function Products() {
   const [items, setItems] = useState<Product[]>([]);
   const [editing, edit] = useState<Product | null>();
   const [error, setError] = useState("");
-  const [tab,setTab]=useState<ShelfTab>("all");
+  const [query, search] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -165,18 +164,18 @@ function Products() {
         if(live)setItems(list);
       }catch{ /* Keep the last snapshot until the next refresh. */ }
     }
-    const timer=onLive("order stock status rating",()=>updateStock());
+    const timer=setInterval(updateStock,30000);
     window.addEventListener("hashchange",updateStock);
     document.addEventListener("visibilitychange",updateStock);
-    return ()=>{live=false;timer();window.removeEventListener("hashchange",updateStock);document.removeEventListener("visibilitychange",updateStock)};
+    return ()=>{live=false;clearInterval(timer);window.removeEventListener("hashchange",updateStock);document.removeEventListener("visibilitychange",updateStock)};
   },[]);
   async function change(path: string, method: string, data?: object) {
     setError("");
     setBusy(true);
     try {
-      const result=await api<{product?:Product}>(path, method, data);
+      await api(path, method, data);
       edit(undefined);
-      setTab(method==="DELETE"?"trash":result.product?.is_available?"published":"draft");
+      search("");
       setItems(await api<Product[]>("products"));
     } catch (e) {
       setError((e as Error).message);
@@ -239,6 +238,7 @@ function Products() {
                 <div className="editor preferences">
                   <StoreColor {...theme} />
                   <Profile store={store} saved={setStore} />
+                  <SiteConnection />
                 </div>
               );
             case "counter":
@@ -254,7 +254,64 @@ function Products() {
               <input readOnly dir="ltr" value={store.store_url||location.origin+"/shop/"+store.slug} onFocus={e=>e.target.select()}/>
               </section>;
             case "products":
-              return <ProductShelf items={items} categories={categories} tab={tab} setTab={setTab} slug={store.slug} edit={p=>{edit(p);setError("")}} refresh={async()=>setItems(await api<Product[]>("products"))}/>;
+              return (
+                <>
+                  <input
+                    type="search"
+                    value={query}
+                    placeholder="جستجوی محصول"
+                    onChange={(e) => search(e.target.value)}
+                  />
+                  {!items.length && !error && (
+                    <p>اولین محصول را با نام، قیمت و تعداد ثبت کنید.</p>
+                  )}
+                  {items
+                    .filter((p) => p.name.includes(query.trim()) || p.barcode?.includes(digits(query.trim())) || p.variants.some(v=>v.sku?.includes(digits(query.trim()))))
+                    .map((p) => (
+                      <article key={p.id} className="row">
+                        <Photo item={p} />
+                        <div>
+                          <strong>{p.name}</strong>
+                          {p.is_available && (
+                            <ProductQR slug={store.slug} product={p} />
+                          )}{" "}
+                          <small>
+                            {
+                              categories.find((c) => c.id === p.category_id)
+                                ?.name
+                            }{" "}
+                            {p.variants.length
+                              ? number(p.variants.length) + " تنوع"
+                              : ""}
+                          </small>
+                          <div>
+                            {number(p.price)} تومان
+                            <div className="stockSummary">
+                              <span>انبار {number(p.stock)}</span>
+                              <span className={p.reserved?"heldUnits":""}>رزرو شده {number(p.reserved??0)}</span>
+                              <strong>قابل فروش {number(Math.max(0,p.stock-(p.reserved??0)))}</strong>
+                            </div>
+                            {!!p.reserved && <>
+                              {p.variants.filter(v=>v.reserved).map(v=><small key={v.id}>{Object.values(v.options).join(" · ")} · {number(v.reserved!)} عدد رزرو شده</small>)}
+                              <a href="#orders">مشاهده سفارش‌های رزرو شده</a>
+                            </>}
+                          </div>
+                          {!p.is_available && <small>پنهان از ویترین</small>}
+                        </div>
+                        <button
+                          className="light"
+                          onClick={() => {
+                            edit(p);
+                            setError("");
+                          }}
+                        >
+                          ویرایش
+                        </button>
+                        <button className="light" onClick={()=>{setError("");edit({...p,id:0,sale_price:null,sale_ends_at:null,sale_starts_at:null,barcode:null,name:p.name+" (کپی)",stock:0,images:[],is_available:false,variants:p.variants.map(v=>({...v,id:0,stock:0,sku:null,photo:null,sale_price:null,sale_ends_at:null,sale_starts_at:null}))})}}>کپی</button>
+                      </article>
+                    ))}
+                </>
+              );
           }
         }}
       </Panel>
@@ -396,5 +453,100 @@ function Profile({
       <button disabled={saving}>ذخیره تغییرات</button>
       <p role="status">{notice}</p>
     </form>
+  );
+}
+
+function SiteConnection() {
+  const [status, setStatus] = useState<{
+    connected: boolean;
+    site_url: string | null;
+    connected_at: string | null;
+    last_seen_at: string | null;
+  } | null>(null);
+  const [code, setCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  async function refresh() {
+    try {
+      const result = await api<typeof status>("woocommerce/status");
+      setStatus(result);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "خطا در دریافت وضعیت اتصال");
+    }
+  }
+
+  useEffect(() => { void refresh(); }, []);
+
+  async function createCode() {
+    setLoading(true);
+    setNotice("");
+    try {
+      const result = await api<{code:string}>("woocommerce/pairing-code", "POST");
+      setCode(result.code);
+      setNotice("کد اتصال با موفقیت ساخته شد و تا ۱۰ دقیقه اعتبار دارد.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ساخت کد اتصال ناموفق بود.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function disconnect() {
+    if (!window.confirm("از قطع اتصال سایت مطمئن هستید؟")) return;
+    setLoading(true);
+    setNotice("");
+    try {
+      await api("woocommerce/disconnect", "DELETE");
+      setCode("");
+      await refresh();
+      setNotice("اتصال سایت قطع شد.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "قطع اتصال ناموفق بود.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section style={{background:"#fff",border:"1px solid #e5e7eb",borderRadius:16,padding:20,marginTop:20}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+        <div>
+          <h3 style={{margin:"0 0 7px",fontSize:18}}>سایت من</h3>
+          <p style={{margin:0,color:"#64748b",fontSize:13}}>اتصال سایت وردپرسی و ووکامرس به دکان‌بان</p>
+        </div>
+        <span style={{background:status?.connected?"#dcfce7":"#f1f5f9",color:status?.connected?"#15803d":"#64748b",padding:"6px 12px",borderRadius:20,fontSize:12}}>
+          {status?.connected ? "متصل است" : "متصل نیست"}
+        </span>
+      </div>
+
+      {status?.connected ? (
+        <div style={{marginTop:18}}>
+          <p style={{fontSize:13,color:"#64748b"}}>آدرس سایت متصل‌شده</p>
+          <a href={status.site_url || "#"} target="_blank" rel="noreferrer" dir="ltr" style={{wordBreak:"break-all",color:"#008f70"}}>{status.site_url}</a>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:18}}>
+            <button type="button" disabled={loading} onClick={() => void refresh()} style={{padding:"10px 16px",borderRadius:9,border:"1px solid #ddd",background:"#fff",cursor:"pointer"}}>بررسی اتصال</button>
+            <button type="button" disabled={loading} onClick={() => void disconnect()} style={{padding:"10px 16px",borderRadius:9,border:0,background:"#fee2e2",color:"#b91c1c",cursor:"pointer"}}>قطع اتصال</button>
+          </div>
+        </div>
+      ) : (
+        <div style={{marginTop:18}}>
+          <p style={{fontSize:13,lineHeight:2,color:"#475569"}}>ابتدا افزونه «اتصال دکان‌بان» را در وردپرس نصب و فعال کن. سپس کد اتصال را دریافت کرده و در تنظیمات همان افزونه وارد کن.</p>
+          <button type="button" disabled={loading} onClick={() => void createCode()} style={{padding:"11px 18px",borderRadius:9,border:0,background:"#00b894",color:"#fff",fontWeight:600,cursor:"pointer"}}>
+            {loading ? "لطفاً صبر کنید..." : "دریافت کد اتصال"}
+          </button>
+          {code && (
+            <div style={{marginTop:16,padding:16,background:"#f0fdf9",borderRadius:12}}>
+              <p style={{margin:"0 0 10px",fontSize:13}}>کد اتصال ۱۰ دقیقه اعتبار دارد:</p>
+              <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+                <strong dir="ltr" style={{fontSize:25,letterSpacing:4,color:"#047857"}}>{code}</strong>
+                <button type="button" onClick={() => { void navigator.clipboard.writeText(code); setNotice("کد کپی شد."); }} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #a7f3d0",background:"#fff",cursor:"pointer"}}>کپی کد</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {notice && <p role="status" style={{margin:"14px 0 0",fontSize:13,color:"#475569"}}>{notice}</p>}
+    </section>
   );
 }

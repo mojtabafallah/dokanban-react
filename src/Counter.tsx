@@ -1,4 +1,3 @@
-import {usePriceTools} from "./PriceTools";
 import {ScanCode} from "./ScanCode";
 import {useState,useRef} from "react";
 import {api,number,digits,type Product} from "./api";
@@ -12,8 +11,6 @@ type Quote={total:number;request_id:string;lines:{item:string;subtotal:number}[]
 type ImportRow={name:string;barcode?:string;stock:string;price:string;description:string};
 type Props={items:Product[];refresh:()=>Promise<void>};
 export function Counter({items,refresh}:Props){
- const pricing=usePriceTools();
- const [discount,reduce]=useState("");
  const [q,setQ]=useState("");
  const input=useRef<HTMLInputElement>(null);
  const [lines,set]=useState<Line[]>([]);
@@ -26,8 +23,7 @@ export function Counter({items,refresh}:Props){
  const term=digits(q.trim());
  const productId=term.match(/[?&]product=(\d+)/)?.[1];
  const found=choices.filter(({p,v,label})=>productId ? p.id===+productId : [String(p.id),p.barcode,v?.sku].includes(term)||normalizeSearch(term).split(" ").every(w=>normalizeSearch(label).includes(w)));
- const sorted=found.filter(c=>pricing.allows(c.price)).sort((a,b)=>Number(b.stock>0)-Number(a.stock>0)||pricing.compare({...a.p,price:a.price},{...b.p,price:b.price}));
- function change(next:Line[]){reduce("");review(undefined);set(next);show("")}
+ function change(next:Line[]){review(undefined);set(next);show("")}
  function pick(c:typeof choices[number]){
    const id=c.v?.id??null;
    const existing=lines.find(l=>l.product_id===c.p.id&&l.variant_id===id);
@@ -40,7 +36,7 @@ export function Counter({items,refresh}:Props){
     wait(true);show("");
     try{
        if(!quote){review(await api<Quote>("counter","POST",{items:lines}));return}
-       const receipt=await api<{id:number;total:number}>("counter","POST",{items:lines,total:quote.total-Number(discount),counter_discount:Number(discount),request_id:quote.request_id});
+       const receipt=await api<{id:number;total:number}>("counter","POST",{items:lines,total:quote.total,request_id:quote.request_id});
        change([]);show("فروش شماره "+number(receipt.id)+" ثبت شد · "+number(receipt.total)+" تومان");
        await refresh();
     }catch(e){show((e as Error).message)}finally{wait(false)}
@@ -55,12 +51,11 @@ export function Counter({items,refresh}:Props){
    }}/></label>
    {!busy&&<ScanCode product accept={value=>{setQ(value);show("")}}/>}
    {!quote && <small>قیمت‌ها قبل از تخفیف هستند. پیش از دریافت وجه مبلغ نهایی را محاسبه کنید.</small>}
-   {(!lines.length||term)&&pricing.tools}
    {(!lines.length||term)&&<div className="counterChoices">
-     {sorted.slice(0,100).map(c=><button className="light" disabled={!c.stock||busy} key={c.p.id+"-"+c.v?.id} onClick={()=>pick(c)}>
+     {found.slice(0,100).map(c=><button className="light" disabled={!c.stock||busy} key={c.p.id+"-"+c.v?.id} onClick={()=>pick(c)}>
        <Photo item={c.p} index={(c.v?.photo??1)-1}/><span>{c.label}<small>{c.stock?number(c.price)+" تومان":c.reserved?"رزرو شده":"ناموجود"}</small></span>
      </button>)}
-     {!sorted.length&&<p>کالای قابل فروش پیدا نشد.</p>}
+     {!found.length&&<p>کالای قابل فروش پیدا نشد.</p>}
    </div>}
    {lines.length>0&&<section className="note">
       <strong>سبد فروش حضوری</strong>
@@ -71,9 +66,8 @@ export function Counter({items,refresh}:Props){
          <button className="light" aria-label="حذف کالا" disabled={busy} onClick={()=>change(lines.filter(a=>a!==l))}><Trash2 size={18}/></button>
       </div>)}
       {quote&&<p>مبلغ نهایی با احتساب جشنواره · <b>{number(quote.total)} تومان</b></p>}
-      {quote&&<><label>تخفیف توافقی (تومان)<input inputMode="numeric" value={discount} disabled={busy} placeholder="۰" onChange={e=>reduce(digits(e.target.value).replace(/[^0-9]/g,"").slice(0,12))}/></label>{+discount>quote.total?<p role="alert">تخفیف بیشتر از مبلغ فروش است.</p>:<strong>مبلغ دریافتی · {number(quote.total-Number(discount))} تومان</strong>}</>}
-      <button className="completeSale" disabled={busy||!!quote&&+discount>quote.total||lines.some(l=>l.quantity<1)} onClick={finish}>{quote?"وجه را دریافت کردم، ثبت فروش و تحویل":"محاسبه مبلغ نهایی"}</button>
-      {quote&&<button disabled={busy} className="light" onClick={()=>{reduce("");review(undefined)}}>بازبینی مجدد</button>}
+      <button className="completeSale" disabled={busy||lines.some(l=>l.quantity<1)} onClick={finish}>{quote?"وجه را دریافت کردم، ثبت فروش و تحویل":"محاسبه مبلغ نهایی"}</button>
+      {quote&&<button disabled={busy} className="light" onClick={()=>review(undefined)}>بازبینی مجدد</button>}
    </section>}
    <p role="status">{note}</p>
  </div>

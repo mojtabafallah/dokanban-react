@@ -37,7 +37,7 @@ export function VariantColors({
               type="button"
               key={n}
               className={available.length ? "" : held?"heldUnits":"soldOut"}
-
+              disabled={!available.length}
               aria-label={
                 (n || "بدون رنگ") + (available.length ? "" : held?" رزرو شده":" ناموجود")
               }
@@ -61,7 +61,7 @@ export function VariantColors({
               type="button"
               key={v.id}
               className={current.id === v.id ? "" : "light"}
-              data-sold-out={!v.stock&&!v.reserved} data-held={!v.stock&&!!v.reserved}
+              disabled={!v.stock} data-sold-out={!v.stock&&!v.reserved} data-held={!v.stock&&!!v.reserved}
               aria-pressed={current.id === v.id}
               onClick={() => choose(v)}
             >

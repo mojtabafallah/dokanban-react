@@ -1,4 +1,3 @@
-import {onLive} from "./live";
 import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
 import { api, date, number } from "./api";
@@ -63,12 +62,12 @@ export function Subscriptions() {
       }
     }
     void load();
-    const timer = onLive("subscription",() => {
+    const timer = setInterval(() => {
       if (!document.hidden) void load();
-    });
+    }, 60000);
     return () => {
       live = false;
-      timer();
+      clearInterval(timer);
     };
   }, [page, revision]);
   if (!data) return error ? <p role="alert">{error}</p> : <Loader label="دریافت اشتراک" />;

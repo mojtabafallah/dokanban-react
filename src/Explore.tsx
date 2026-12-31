@@ -1,7 +1,3 @@
-import {AccountButton,Score,Stars,FavoritesList} from "./Customer";
-import {useFavorites} from "./useFavorites";
-import {onLive} from "./live";
-import {usePriceTools} from "./PriceTools";
 import { MobileDock } from "./MobileDock";
 import { Loader } from "./Loader";
 import { useEffect, useState } from "react";
@@ -21,9 +17,7 @@ type Item = {
   image: string | null;
   price: number | null;
   multiple: boolean;
-  rating?:number;rating_count?:number;
   likes: number;
-  variant?:number|null;
   liked: boolean;
   comments: number;
 };
@@ -36,7 +30,6 @@ function ReviewList({ path, seller = false, status = "" }: { path: string; selle
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
   const [revision, retry] = useState(0);
-  useEffect(()=>seller?onLive("comment moderation",()=>retry(n=>n+1)):undefined,[seller]);
   useEffect(() => {
     let active = true;
     const url = path + (seller ? "?status=" + status + "&" : "?") + "page=" + page;
@@ -105,8 +98,8 @@ export function CommentInbox() {
   );
 }
 
-export function Discussion({ product, close }: {
-  product: Pick<Item, "id" | "name">; close: () => void;
+export function Discussion({ product, close, signed, login }: {
+  product: Pick<Item, "id" | "name">; close: () => void; signed: boolean; login: (token: string) => void;
 }) {
   const path = "explore/" + product.id + "/comments";
   const [text, write] = useState("");
@@ -116,7 +109,7 @@ export function Discussion({ product, close }: {
   return (
     <Sheet title={"نظرات " + product.name} close={close}>
       <ReviewList path={path} />
-      {(
+      {signed ? (
         <form onSubmit={async e => {
           e.preventDefault();
           if (!text.trim() || busy) return;
@@ -139,23 +132,21 @@ export function Discussion({ product, close }: {
           {error && <p role="alert">{error}</p>}
           <button disabled={busy || !text.trim()}>ارسال نظر</button>
         </form>
-       )}
+      ) : <ChatLogin explore login={login} />}
     </Sheet>
   );
 }
 
-function Feed({ params, query, following, follow }: {
-  params:string; query: string; following: boolean; follow: ReturnType<typeof useFollowing>["button"];
-
+function Feed({ query, following, follow, signed, onLogin }: {
+  query: string; following: boolean; follow: ReturnType<typeof useFollowing>["button"];
+  signed: boolean; onLogin: (token: string) => void;
 }) {
   const [items, set] = useState<Item[]>([]);
   const [more, next] = useState(false);
   const [loading, wait] = useState(true);
   const [error, warn] = useState("");
   const [discussion, open] = useState<Item>();
-  const [ratingId,rate]=useState<number>();
-  const selected=items.find(item=>item.id===ratingId);
-
+  const [signin, promptLogin] = useState<Item>();
   const [liking, lock] = useState<number>();
   const [likeError, fail] = useState<number>();
   const [before, cursor] = useState(0);
@@ -163,7 +154,7 @@ function Feed({ params, query, following, follow }: {
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
-      const url = (following ? "following/products" : "explore") + "?q=" + encodeURIComponent(query) + (params ? "&"+params+"&offset="+before : before ? "&before=" + before : "");
+      const url = (following ? "following/products" : "explore") + "?q=" + encodeURIComponent(query) + (before ? "&before=" + before : "");
       api<Page<Item>>(url, "GET", undefined, "buyer").then(data => {
         if (!active) return;
         set(prev => before ? [...prev, ...data.items] : data.items);
@@ -172,7 +163,7 @@ function Feed({ params, query, following, follow }: {
         .finally(() => { if (active) wait(false); });
     }, query && !before ? 300 : 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [query, before, revision, following,params]);
+  }, [query, before, revision, following]);
   async function like(item: Item) {
     lock(item.id);
     fail(undefined);
@@ -185,6 +176,20 @@ function Feed({ params, query, following, follow }: {
       lock(undefined);
     }
   }
+  async function login(token: string) {
+    onLogin(token);
+    if (signin) {
+      promptLogin(undefined);
+      await like(signin);
+    }
+    try {
+      const { ids } = await api<{ ids: number[] }>("explore/liked", "GET", undefined, "buyer");
+      const saved = new Set(ids);
+      set(rows => rows.map(p => ({ ...p, liked: saved.has(p.id) })));
+    } catch {
+      warn("وضعیت لایک‌ها دریافت نشد.");
+    }
+  }
   return (
     <>
       <div className="exploreGrid">
@@ -192,16 +197,15 @@ function Feed({ params, query, following, follow }: {
           const url = "/shop/" + encodeURIComponent(item.slug);
           return (
             <article key={item.id}>
-              <a className="discoverProduct" href={url + "?product=" + item.id+(item.variant?"&variant="+item.variant:"")}>
+              <a className="discoverProduct" href={url + "?product=" + item.id}>
                 {item.image ? <img loading="lazy" src={imageUrl(item.image)} alt="" /> : <span className="blank"><Store size={40} /></span>}
                 <strong>{item.name}</strong>
                 <span>{item.price === null ? "ناموجود" : (item.multiple ? "از " : "") + number(item.price) + " تومان"}</span>
               </a>
-              <button className="rateEntry" aria-label={"امتیاز به "+item.name} onClick={()=>rate(item.id)}>{item.rating_count?<Score item={item}/>:"☆ امتیاز بدهید"}</button>
               <a className="discoverStore" href={url}><Store size={15} />{item.store}<ChevronLeft size={15} /></a>
               {!following && follow(item.slug, item.store)}
               <footer>
-                <button aria-pressed={item.liked} aria-label={"لایک " + item.name} disabled={liking !== undefined} onClick={() => like(item)}>
+                <button aria-pressed={item.liked} aria-label={"لایک " + item.name} disabled={liking !== undefined} onClick={() => signed ? like(item) : promptLogin(item)}>
                   <Heart size={20} fill={item.liked ? "currentColor" : "none"} />{number(item.likes)}
                 </button>
                 <button aria-label={"نظرات " + item.name} onClick={() => open(item)}><MessageCircle size={20} />{number(item.comments)}</button>
@@ -214,24 +218,18 @@ function Feed({ params, query, following, follow }: {
       {loading ? <Loader label="دریافت محصولات" /> : error ? (
         <p role="alert">{error} <button onClick={() => { warn(""); wait(true); retry(n => n + 1); }}>تلاش مجدد</button></p>
       ) : more ? (
-        <button className="moreProducts" onClick={() => { wait(true); cursor(params?items.length:items[items.length - 1].id); }}>محصولات بیشتر</button>
+        <button className="moreProducts" onClick={() => { wait(true); cursor(items[items.length - 1].id); }}>محصولات بیشتر</button>
       ) : !items.length && <p role="status">محصولی پیدا نشد.</p>}
-      {selected&&<Sheet title={selected.name} close={()=>rate(undefined)}><Stars item={selected} changed={(rating,rating_count)=>set(rows=>rows.map(p=>p.id===selected.id?{...p,rating,rating_count}:p))}/></Sheet>}
-      {discussion && <Discussion product={discussion} close={() => open(undefined)} />}
+      {signin && <Sheet title="ورود برای لایک" close={() => promptLogin(undefined)}><ChatLogin explore login={login} /></Sheet>}
+      {discussion && <Discussion product={discussion} close={() => open(undefined)} signed={signed} login={login} />}
     </>
   );
 }
 
 export function Explore() {
   useEffect(() => { document.title = "اکسپلور | دکان‌بان"; }, []);
-  const pricing=usePriceTools();
-  const [deals,setDeals]=useState(false);
-  const params=pricing.active||deals?new URLSearchParams({min:pricing.min,max:pricing.max,sort:pricing.sort,discounted:deals?"1":"0"}).toString():"";
   const [buyer, login] = useState(sessionStorage.getItem("buyer") ?? "");
   const [following, select] = useState(location.hash === "#following");
-  const favorites=useFavorites(buyer);
-  const [saved,openSaved]=useState(false);
-  const savedTools=usePriceTools();
   const follows = useFollowing(buyer, login);
   const shops = follows.stores ?? [];
   const group = shops.map(s => s.slug).join(",");
@@ -256,8 +254,6 @@ export function Explore() {
         <a href="/nearby" style={{marginInlineStart:"auto",fontSize:13,width:"auto",padding:"0 10px",borderRadius:18}}>اطراف من</a>
         <img src="/brand/dokban.svg" alt="دکان‌بان" width="44" height="44" style={{marginInlineStart:0}} />
       </header>
-      <div className="customerShortcuts"><AccountButton buyer={buyer} login={login}/><button className="light" onClick={()=>openSaved(true)}>علاقه‌مندی‌ها ({number(favorites.items.length)})</button></div>
-      {saved&&<Sheet title="علاقه‌مندی‌های من" close={()=>openSaved(false)}>{savedTools.tools}{favorites.error&&<p role="alert">{favorites.error}</p>}<FavoritesList favorites={favorites} pricing={savedTools}/></Sheet>}
       <nav className="feedTabs">
         <a href="#all" aria-current={!following ? "page" : undefined} onClick={() => search("")}>همه</a>
         <a href="#following" aria-current={following ? "page" : undefined} onClick={() => search("")}>دنبال‌شده‌ها {shops.length > 0 && number(shops.length)}</a>
@@ -276,10 +272,8 @@ export function Explore() {
         </details>}
         <StoryStrip following={following} key={following ? group + ":" + updates : "all"} />
         <h2><Compass size={19} />{query.trim() ? "نتایج جستجو" : following ? "تازه‌های فروشگاه‌های من" : "تازه‌ترین محصولات"}</h2>
-        <div className="chips"><button className={deals?"light":""} aria-pressed={!deals} onClick={()=>setDeals(false)}>همه محصولات</button><button className={deals?"":"light"} aria-pressed={deals} onClick={()=>setDeals(true)}>تخفیف‌خورده‌ها</button></div>
-        {pricing.tools}
-        <Feed params={params} key={params+":"+(following ? group + ":" + latest : "all") + ":" + query.trim()} query={query.trim()}
-          following={following} follow={follows.button} />
+        <Feed key={(following ? group + ":" + latest : "all") + ":" + query.trim()} query={query.trim()}
+          following={following} follow={follows.button} signed={!!buyer} onLogin={login} />
        </>}
     </main>
   );

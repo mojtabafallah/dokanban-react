@@ -1,4 +1,3 @@
-import {onLive} from "./live";
 import { Loader } from "./Loader";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { Send, MessageCircle, ArrowRight, X } from "lucide-react";
@@ -33,13 +32,13 @@ export function ChatLogin({
   login,
   orders,
   favorites,
-  purpose,
+  explore,
   follow,
 }: {
   follow?: boolean;
   orders?: boolean;
   favorites?: boolean;
-  purpose?:"account"|"delivery";
+  explore?: boolean;
   login: (value: string) => void;
 }) {
   const [phone, set] = useState("");
@@ -76,10 +75,8 @@ export function ChatLogin({
       <p>
         {follow ? (
           "برای دنبال کردن فروشگاه‌ها و دیدن تازه‌ترین محصولات و استوری‌هایشان، شماره موبایلت را تأیید کن."
-        ) : purpose==="delivery" ? (
-          "برای ارسال رایگان، شماره تحویل‌گیرنده را تأیید کنید. با تأیید کد، با همین شماره وارد می‌شوید و خرید را ادامه می‌دهید."
-        ) : purpose==="account" ? (
-          "برای دسترسی به سفارش‌ها و علاقه‌مندی‌های همه فروشگاه‌ها، شماره موبایلتان را تأیید کنید."
+        ) : explore ? (
+          "برای لایک یا ثبت نظر، شماره موبایل خود را تأیید کنید. شماره شما نمایش داده نمی‌شود."
         ) : favorites ? (
           "با تأیید شماره، علاقه‌مندی‌های این مرورگر به فهرست حسابت اضافه می‌شوند."
         ) : orders ? (
@@ -171,10 +168,10 @@ export function ProductChat({ slug, initial, close, token }: Props) {
       }
     }
     void load();
-    const timer = onLive("chat read",()=>load(true));
+    const timer = setInterval(() => load(true), 7000);
     return () => {
       active = false;
-      timer();
+      clearInterval(timer);
     };
   }, [topic, page, path, session]);
   const content = (
@@ -320,11 +317,11 @@ function Conversation({ path, session, draft }: { path: string; session: string;
       }
     }
     void refresh();
-    const timer = onLive("chat",()=>refresh());
+    const timer = setInterval(refresh, 4000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       active = false;
-      timer();
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [path, session]);

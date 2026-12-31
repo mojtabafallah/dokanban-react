@@ -46,3 +46,104 @@
   user-select: all;
   font-weight: bold;
 }
+
+.customerAccountForm {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.customerAccountForm label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+}
+.customerAccountForm input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.customerAccountForm button {
+  width: 100%;
+}
+.customerAccountForm [role="alert"] {
+  color: #c62828;
+  margin: 0;
+}
+.customerAccount > p {
+  line-height: 1.9;
+  color: #546176;
+}
+.customerDashboard { max-height: min(88vh, 900px); }
+.accountTabs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px; padding: 10px 0; position: sticky; top: 0;
+  background: white; z-index: 2;
+}
+.accountTabs button {
+  min-width: 0; padding: 10px 4px; border: 1px solid var(--line);
+  border-radius: 11px; background: #f7f8fa; color: #435066;
+  font: inherit; font-size: 12px;
+}
+.accountTabs button.active {
+  background: color-mix(in srgb, var(--accent) 10%, white);
+  color: var(--accent); border-color: var(--accent); font-weight: 700;
+}
+.accountPanel { min-height: 180px; padding-bottom: 12px; }
+.accountEmpty { text-align: center; padding: 35px 12px; color: #68758a; }
+.accountRequest {
+  border: 1px solid var(--line); border-radius: 13px;
+  padding: 13px; margin: 10px 0;
+}
+.accountRequest > div { display: flex; justify-content: space-between; gap: 8px; }
+.accountRequest small, .accountCartInfo small {
+  display: block; color: #758096; font-size: 11px;
+}
+.accountRequest p { line-height: 1.8; margin: 10px 0; white-space: pre-wrap; }
+.accountRequest > span { color: var(--accent); font-size: 12px; }
+.accountCartLine {
+  display: grid; grid-template-columns: minmax(0,1fr) auto;
+  gap: 10px; align-items: center; padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.accountCartInfo { display: grid; gap: 5px; }
+.accountCartInfo > span { color: #68758a; font-size: 12px; }
+.accountCartLine > strong { grid-column: 1 / -1; text-align: left; font-size: 13px; }
+.accountCartQuantity { display: flex; align-items: center; gap: 10px; }
+.accountCartQuantity button {
+  width: 30px; height: 30px; border: 1px solid var(--line);
+  border-radius: 9px; background: white; color: inherit; font-size: 18px;
+}
+.accountCartTotal {
+  display: flex; justify-content: space-between; gap: 10px;
+  padding: 16px 0; font-size: 14px;
+}
+.accountCartOpen { width: 100%; }
+@media (max-width: 390px) {
+  .accountTabs { gap: 4px; }
+  .accountTabs button { font-size: 11px; padding: 9px 2px; }
+}
+.customerProfileForm {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.customerProfileForm label {
+  display: grid;
+  gap: 7px;
+  text-align: right;
+}
+.customerProfileForm input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.customerProfileForm button[type="submit"] {
+  width: 100%;
+}

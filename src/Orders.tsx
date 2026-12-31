@@ -1,4 +1,3 @@
-import {onLive} from "./live";
 import { Loader } from "./Loader";
 import { Fragment, useEffect, useState } from "react";
 import { api, date, digits, number } from "./api";
@@ -89,10 +88,10 @@ export function Orders() {
     };
   }, [page, query, status, version,bucket]);
   useEffect(()=>{
-    const tick=onLive("order status",()=>{
+    const tick=setInterval(()=>{
       if (!document.hidden && !busy && !document.querySelector("input:focus,textarea:focus")) reload(v=>v+1);
-    });
-    return ()=>tick();
+    },15000);
+    return ()=>clearInterval(tick);
   },[busy]);
   async function confirmDirect(o:Order) {
     if(!confirm("دریافت "+number(o.total)+" تومان برای سفارش "+number(o.id)+" را در حساب یا کارت‌خوان بررسی کردید؟"+(o.shipping==="تحویل حضوری"?" با تأیید، کالا تحویل‌شده ثبت می‌شود.":"")))return;

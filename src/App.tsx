@@ -1,7 +1,3 @@
-import {AccountButton,FavoritesList,Score,Stars} from "./Customer";
-import {usePriceTools} from "./PriceTools";
-import {onLive} from "./live";
-import {ReceiptNotice} from "./Receipts";
 import { MobileDock } from "./MobileDock";
 import { BuyerOrders } from "./BuyerOrders";
 import { Loader } from "./Loader";
@@ -64,6 +60,7 @@ function visit(slug: string, product_id?: number, kind = product_id ? "view" : q
 function Shop({ slug }: { slug: string }) {
   const cart = useCart(slug);
   const [tracking, track] = useState<number | null>(null);
+  const [accountShortcut, setAccountShortcut] = useState<"profile" | "wallet" | null>(null);
   const [buyer, login] = useState(sessionStorage.getItem("buyer") || "");
   const follows = useFollowing(buyer, login);
   const [chat, openChat] = useState<{ id: number; name: string; draft?: string } | null>();
@@ -84,17 +81,13 @@ function Shop({ slug }: { slug: string }) {
     gateway?: boolean; shipping_methods: Shipping[];
   }>();
   useStoreTheme(data?.store);
-  const favorites = useFavorites(buyer);
-  const social = useProductSocial(buyer, (id, likes) => {
+  const favorites = useFavorites(slug, buyer, data?.expired ? undefined : data?.products);
+  const social = useProductSocial(buyer, login, (id, likes) => {
     setData(prev => prev && ({
       ...prev,
       products: prev.products.map(p => p.id === id ? { ...p, likes } : p),
     }));
   });
-  const pricing=usePriceTools();
-  const [section,browse]=useState("all");
-  const historyKey="views:"+slug;
-  const [recent,setRecent]=useState<number[]>(()=>{try{return JSON.parse(localStorage.getItem(historyKey)??"[]")}catch{return []}});
   const [savedOnly, showSaved] = useState(false);
   const [error, setError] = useState("");
   const entered = useRef(false);
@@ -103,19 +96,11 @@ function Shop({ slug }: { slug: string }) {
   const [cat, filter] = useState(0);
   const [selection, pick] = useState<Product["variants"][number]>();
   const [photo, select] = useState(0);
-  const [chosen,setChosen]=useState<Product>();
+  const [chosen, show] = useState<Product>();
   const detail = data?.products.find((p) => p.id === chosen?.id);
-  function show(product:Product|undefined){
-    setChosen(product);
-    if(!product)return;
-    const id=product.id;
-    setRecent(prev=>[id,...prev.filter(n=>n!==id)].slice(0,40));
-  }
-  useEffect(()=>{try{localStorage.setItem(historyKey,JSON.stringify(recent))}catch{/* private mode */}},[historyKey,recent]);
   const variant = detail?.variants.find((v) => v.id === selection?.id);
   const [expanded, expand] = useState<number>();
   const [revision, refresh] = useState(0);
-  useEffect(()=>onLive('stock',()=>refresh(n=>n+1)),[]);
   useEffect(() => {
     if (!data) return;
     const next = Math.min(
@@ -188,21 +173,13 @@ function Shop({ slug }: { slug: string }) {
     };
   }, [slug, revision]);
   const catalog = useMemo(() => data ? indexCatalog(data.products, data.categories) : [], [data]);
-  const scoped=useMemo(()=>{
-    return catalog.map(entry=>({...entry,variants:entry.variants.filter(({variant})=>{
-      const price=variant?.price??entry.product.price;
-      const original=variant?variant.original_price:entry.product.discount_price;
-      return (!pricing.min||price>=+pricing.min)&&(!pricing.max||price<=+pricing.max)&&(section!=="sale"||Number(original)>price);
-    }).sort((a,b)=>(pricing.sort==="high"?-1:1)*((a.variant?.price??0)-(b.variant?.price??0)))}))
-    .filter(entry=>entry.variants.length&&(section!=="recent"||recent.includes(entry.product.id)));
-  },[catalog,pricing.min,pricing.max,pricing.sort,recent,section]);
-  const matches = useMemo(() => searchCatalog(scoped, query, cat), [scoped, query, cat]);
+  const matches = useMemo(() => searchCatalog(catalog, query, cat), [catalog, query, cat]);
   const lastMiss = useRef("");
   useEffect(() => {
     const term = query.trim();
     const key = normalizeSearch(term);
     if (!key) lastMiss.current = "";
-    if (section!=="all"||pricing.active||!data || data.expired || key.length < 2 || lastMiss.current === key) return;
+    if (!data || data.expired || key.length < 2 || lastMiss.current === key) return;
     const timer = setTimeout(() => {
       lastMiss.current = key;
       visit(slug, undefined, matches.missed ? "miss" : matches.results.some(r=>r.available) ? "search" : "unavailable", term);
@@ -211,7 +188,7 @@ function Shop({ slug }: { slug: string }) {
         .catch(() => { lastMiss.current = ""; });
     }, 850);
     return () => clearTimeout(timer);
-  }, [slug, data, matches, query,section,pricing.active]);
+  }, [slug, data, matches, query]);
   if (!data) return error ? <p role="alert">{error}</p> : <Loader size="full" label="دریافت ویترین" />;
   const { store, products } = data;
   const historyEntry = (
@@ -221,7 +198,8 @@ function Shop({ slug }: { slug: string }) {
       login={login}
       phone={store.mobile}
       tracking={tracking}
-      track={track}
+      track={track}      openSection={accountShortcut}
+      onOpenSectionHandled={() => setAccountShortcut(null)}
     />
   );
   if (data.expired)
@@ -252,14 +230,9 @@ function Shop({ slug }: { slug: string }) {
         {error && <p role="alert">{error}</p>}
       </article>
     );
-  function filtered(rows:typeof matches.results){
-    return rows.slice().sort((a,b)=>Number(b.available)-Number(a.available)||pricing.compare({...a.product,price:a.variant?.price??a.product.price},{...b.product,price:b.variant?.price??b.product.price})||(section==="recent"?recent.indexOf(a.product.id)-recent.indexOf(b.product.id):0));
-  }
-  const items=filtered(matches.results);
-  const suggestions=filtered(matches.suggestions);
+  const items = matches.results;
   const unavailable = !!query.trim() && items.length > 0 && !items.some(r => r.available);
   function requestStock(term: string) {
-    show(undefined);
     openChat({
       id: 0,
       name: "درخواست موجودی",
@@ -274,7 +247,7 @@ function Shop({ slug }: { slug: string }) {
         aria-label={(saved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها") + "، " + p.name}
         aria-pressed={saved}
         disabled={favorites.busy || !!favorites.error}
-        onClick={() => favorites.toggle(p.id,slug)}
+        onClick={() => favorites.toggle(p.id)}
       >
         <Bookmark size={21} fill={saved ? "currentColor" : "none"} />
       </button>
@@ -300,7 +273,6 @@ function Shop({ slug }: { slug: string }) {
         className="card"
         onClick={() => {
           const first = matched ?? p.variants.find((v) => v.stock) ?? p.variants[0];
-          if(!available){const term=[p.name,...Object.values(matched?.options??{})].join(" ");visit(slug,p.id,"unavailable",term.slice(0,120));requestStock(term);return}
           pick(first);
           select(first?.photo ? first.photo - 1 : 0);
           show(p);
@@ -309,7 +281,6 @@ function Shop({ slug }: { slug: string }) {
       >
         <Photo item={p} index={(matched?.photo ?? 1) - 1} />
         <strong>{p.name}</strong>
-        {!!p.rating_count&&<Score item={p}/>}
         {available && !!original && <del>{number(original)}</del>}
         {available && until && <SaleCountdown compact until={until} />}
         <span className="shopPrice">
@@ -326,7 +297,6 @@ function Shop({ slug }: { slug: string }) {
   }
   return (
     <LoadingLogo.Provider value={store.logo ? imageUrl(store.logo) : null}>
-      <div className="brand"><img src="/brand/dokban.svg" width="44" height="44" alt="دکان‌بان" /><span>دکان‌بان</span><AccountButton buyer={buyer} login={login}/></div>
       {chat !== undefined && (
         <ProductChat
           slug={slug}
@@ -350,15 +320,15 @@ function Shop({ slug }: { slug: string }) {
         count: cart.count, cart: () => cart.show(true), unread,
 
         actions: [
+          ["کیف پول", () => setAccountShortcut("wallet")],
+          ["حساب کاربری", () => setAccountShortcut("profile")],
           ["ثبت درخواست", () => openChat({id:0,name:"ثبت درخواست از فروشگاه"})],
           ["گفت‌وگوها" + (unread ? " (" + number(unread) + ")" : ""), () => openChat(null)],
           ["سفارش‌های من", () => track(0)],
-          ["علاقه‌مندی‌ها", () => {showSaved(true); document.getElementById("collection")?.scrollIntoView()}],
-          ["بازدیدهای اخیر",()=>{showSaved(false);browse("recent");search("");filter(0);document.getElementById("collection")?.scrollIntoView()}],
-          ["همه محصولات", () => {browse("all");showSaved(false); search(""); filter(0); window.scrollTo(0,0)}],
+          ["علاقه‌مندی‌ها", () => {showSaved(true); window.scrollTo(0,0)}],
+          ["همه محصولات", () => {showSaved(false); search(""); filter(0); window.scrollTo(0,0)}],
         ],
       }} />
-      <ReceiptNotice slug={slug} open={()=>track(0)}/>
       <header className="hero">
         <div className="shopProfile">
         {store.logo ? <img src={imageUrl(store.logo)} alt="" /> : <StoreIcon size={34} />}
@@ -409,7 +379,7 @@ function Shop({ slug }: { slug: string }) {
         </p>
       )}
       {store.announcement && <p>{store.announcement}</p>}
-      {!savedOnly && section==="all" && !query.trim() && data.festivals.map((f) => {
+      {!savedOnly && !query.trim() && data.festivals.map((f) => {
         const collection = products.filter((p) =>
           p.festival_ids?.includes(f.id),
         ).sort(availableFirst);
@@ -463,9 +433,6 @@ function Shop({ slug }: { slug: string }) {
           </section>
         );
       })}
-      <div id="collection" className="chips" style={{scrollMarginTop:70}}>
-        {[["all","همه محصولات"],["sale","تخفیف‌خورده‌ها"],["recent","بازدیدهای اخیر"]].map(([key,title])=><button key={key} aria-pressed={!savedOnly&&section===key} className={!savedOnly&&section===key?"":"light"} onClick={()=>{showSaved(false);browse(key);search("");filter(0)}}>{title}</button>)}
-      </div>
       <div className="row catalogTitle">
         <h2>{savedOnly ? "علاقه‌مندی‌ها" : "محصولات"} <small>{number(savedOnly ? favorites.items.length : items.length)} کالا</small></h2>
         <button className="savedTab" aria-pressed={savedOnly} onClick={() => showSaved(!savedOnly)}>
@@ -474,7 +441,6 @@ function Shop({ slug }: { slug: string }) {
           )}
         </button>
       </div>
-      {pricing.tools}
       {saveError}
       {savedOnly ? (
         <>
@@ -484,7 +450,15 @@ function Shop({ slug }: { slug: string }) {
               <ChatLogin favorites login={login} />
             </details>
           )}
-          <FavoritesList favorites={favorites} pricing={pricing}/>
+          {favorites.items.length ? (
+            <div className="grid catalogGrid">{favorites.items.slice().sort(availableFirst).map(p => card(p))}</div>
+          ) : favorites.busy ? <Loader label="دریافت علاقه‌مندی‌ها" /> : !favorites.error && (
+            <div className="shopEmpty" role="status">
+              <Bookmark size={32} />
+              برای ذخیره محصول، نشانک روی عکس را بزنید.
+              <button className="light" onClick={() => showSaved(false)}>دیدن محصولات</button>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -522,17 +496,17 @@ function Shop({ slug }: { slug: string }) {
           </button>
         </section>
       )}
-      {suggestions.length > 0 && <h2 className="suggestionTitle">
+      {matches.suggestions.length > 0 && <h2 className="suggestionTitle">
         {matches.similar ? "محصولات مشابه" : "سایر محصولات فروشگاه"}
       </h2>}
-      {(items.length > 0 || suggestions.length > 0) && (
+      {(items.length > 0 || matches.suggestions.length > 0) && (
         <div className="grid catalogGrid">
-          {(matches.missed ? suggestions : items).map(r => card(r.product,query.trim()||section==="sale"||pricing.active?r.variant:undefined))}
+          {(matches.missed ? matches.suggestions : items).map(r => card(r.product, query.trim() ? r.variant : undefined))}
         </div>
       )}
       {!items.length && !matches.missed && (
         <p className="shopEmpty">
-          {query || cat || pricing.active ? "محصولی با این مشخصات پیدا نشد." : section==="recent"?"هنوز محصولی را ندیده‌اید.":section==="sale"?"فعلاً محصول تخفیف‌خورده‌ای نیست.":"هنوز محصولی در ویترین نیست."}
+          {query || cat ? "محصولی پیدا نشد." : "هنوز محصولی در ویترین نیست."}
           {(query || !!cat) && <button className="light" onClick={() => filter(0)}>جستجو در همه دسته‌ها</button>}
         </p>
       )}
@@ -575,14 +549,12 @@ function Shop({ slug }: { slug: string }) {
             ))}
           </div>}
           {social.actions(detail, true)}
-          <Stars key={detail.id} item={detail} changed={(rating,rating_count)=>setData(prev=>prev&&({...prev,products:prev.products.map(p=>p.id===detail.id?{...p,rating,rating_count}:p)}))}/>
           <p>{detail.description}</p>
           {variant && detail.variants.some(colorName) ? (
             <VariantColors
               variants={detail.variants}
               current={variant}
               choose={(v) => {
-                if(!v.stock){const text=[detail.name,...Object.values(v.options)].join(" ");visit(slug,detail.id,"unavailable",text.slice(0,120));requestStock(text);return}
                 pick(v);
                 select(v.photo ? v.photo - 1 : 0);
               }}
@@ -590,11 +562,11 @@ function Shop({ slug }: { slug: string }) {
           ) : detail.variants.length ? (
             detail.variants.map((v) => (
               <button
-                className="option light" data-sold-out={!v.stock&&!v.reserved} data-held={!v.stock&&!!v.reserved}
+                className="option light" disabled={!v.stock} data-sold-out={!v.stock&&!v.reserved} data-held={!v.stock&&!!v.reserved}
                 key={v.id}
                 aria-pressed={variant?.id === v.id}
                 onClick={() => {
-                  if(!v.stock){const text=[detail.name,...Object.values(v.options)].join(" ");visit(slug,detail.id,"unavailable",text.slice(0,120));requestStock(text);return} pick(v);
+                  if (v.stock) pick(v);
                   select(v.photo ? v.photo - 1 : 0);
                 }}
               >
@@ -695,9 +667,9 @@ export default function App() {
   if (!slug && sessionStorage.getItem("seller")) return <Seller />;
   return (
     <main className={slug ? "storefront" : undefined}>
-      {!slug&&<div className="brand">
+      <div className="brand">
         <img src="/brand/dokban.svg" width="44" height="44" alt="" /> دکان‌بان
-      </div>}
+      </div>
       {slug ? <Shop slug={slug} /> : <Seller />}
     </main>
   );

@@ -1,4 +1,3 @@
-import {onLive} from "./live";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 export function useChatCount(path: string, session: string, enabled = true) {
@@ -21,12 +20,12 @@ export function useChatCount(path: string, session: string, enabled = true) {
       }
     }
     void refresh();
-    const timer = onLive("chat read",()=>refresh());
+    const timer = setInterval(refresh, 15000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("chat-read", refresh);
     return () => {
       active = false;
-      timer();
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("chat-read", refresh);
     };

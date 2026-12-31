@@ -1,10 +1,5 @@
-import {ChatLogin} from "./ProductChat";
-import {Sheet} from "./Sheet";
-import {onLive} from "./live";
-import {remember} from "./receiptStorage";
-import {ReceiptTools} from "./Receipts";
 import { Loader } from "./Loader";
-import { useEffect, useState, useRef, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import {
   ShoppingBag,
   Trash2,
@@ -62,7 +57,6 @@ export function Buy({
   const [channel, setChannel] = useState(gateway ? "online" : "pos");
   const [mobile, setMobile] = useState("");
 
-  const [verify,ask]=useState(false);
   const [shipping, choose] = useState<number>();
   const [code, typeCode] = useState("");
   const [address, write] = useState("");
@@ -73,10 +67,6 @@ export function Buy({
   const partial = payment === "deposit";
   const [quote, calculate] = useState<Quote & { key: string }>();
   const [receipt, done] = useState<Receipt>();
-  useEffect(()=>onLive("order-paid order-cancelled",(event,id)=>{
-    if(!id)return;
-    done(current=>current?.id===id?{...current,status:event.slice(6)}:current);
-  }),[]);
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
   const lock = useRef(false);
@@ -97,14 +87,14 @@ export function Buy({
     cart.lines,
     rows.map((r) => r.price),
     method,
-    code.trim().toUpperCase(),
+    code.trim(),
   ]);
   const summary = quote?.key === key ? quote : undefined;
   const payload = {
     journey,
     items: cart.lines,
     shipping_id: method?.id,
-    code: code.trim().toUpperCase(),
+    code: code.trim(),
   };
   const path = "shops/" + encodeURIComponent(slug) + (token ? "/" : "/guest/");
   const quick = !token && !code.trim() && ["pickup", "coordinate"].includes(method?.kind);
@@ -116,7 +106,6 @@ export function Buy({
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if(!token&&method.id===-2){ask(true);return}
     if (lock.current || invalid || !method || !rows.length) return;
     lock.current = true;
     wait(true);
@@ -161,7 +150,6 @@ export function Buy({
         },
         "buyer",
       );
-      if(!token)remember(slug,order);
       if (order.url) {
         try {
           sessionStorage.setItem("checkout:"+order.id, JSON.stringify(cart.lines));
@@ -187,7 +175,7 @@ export function Buy({
   }
   function close() {
     if (!busy) {
-      ask(false);cart.show(false);
+      cart.show(false);
       reset();
       done(undefined);
       setMobile("");
@@ -234,7 +222,7 @@ export function Buy({
               <CheckCircle2 size={44} />
               <h2>سفارش شماره {number(receipt.id)} ثبت شد</h2>
               <strong>{number(receipt.total)} تومان</strong>
-              {receipt.status==="cancelled"?<p role="alert">سفارش لغو شد. پرداخت نکنید.</p>:receipt.deposit > 0 && receipt.status === "pending" ? (
+              {receipt.deposit > 0 && receipt.status === "pending" ? (
                 <p>
                   بیعانه {number(receipt.deposit)} تومان پرداخت شد. مانده{" "}
                   {number(receipt.total - receipt.deposit)} تومان را از
@@ -255,7 +243,7 @@ export function Buy({
                   )}
                 </>
               )}
-              {!token && receipt.tracking_token && <ReceiptTools token={receipt.tracking_token} id={receipt.id}/>}
+              {receipt.tracking_token && <a className="button" target="_blank" rel="noreferrer" href={"/api/track/"+receipt.tracking_token}>پیگیری بدون ورود · لینک را ذخیره کنید</a>}
               {token && <button
                 onClick={() => {
                   close();
@@ -369,14 +357,13 @@ export function Buy({
                             reset();
                             const id=Number(e.target.value);
                             choose(id);
-                            if(id===-2&&!token)ask(true);
                             if(id===-2 && channel==="pos") setChannel(gateway?"online":"transfer");
                           }}
                         >
                           {methods.map((m) => (
                             <option key={m.id} value={m.id}>
-                              {m.name}{m.id===-2?"":" · "}
-                              {m.id===-2?"":m.kind === "coordinate"
+                              {m.name} ·{" "}
+                              {m.kind === "coordinate"
                                 ? "توافقی"
                                 : m.kind === "flat" && m.amount
                                   ? number(m.amount) + " تومان"
@@ -405,7 +392,7 @@ export function Buy({
                           placeholder="کد را وارد کنید"
                           onChange={(e) => {
                             reset();
-                            typeCode(e.target.value.trim().toUpperCase());
+                            typeCode(e.target.value);
                           }}
                         />
                       </label>
@@ -432,12 +419,15 @@ export function Buy({
                       </select>
                     </label>
                   )}
-                  {!token && method.id===-2 && <small>برای ارسال رایگان، تأیید شماره موبایل الزامی است.</small>}
+                  {!token && method.id===-2 && <label>شماره تماس برای تحویل
+                    <input type="tel" dir="ltr" required autoComplete="tel-national" pattern="09[0-9]{9}" placeholder="09xxxxxxxxx" maxLength={11} value={mobile} onChange={e=>setMobile(digits(e.target.value))}/>
+                    <small>بدون کد تأیید · فقط برای هماهنگی ارسال</small>
+                  </label>}
                   {!token && method.id!==-2 && (
                     <details>
                       <summary>افزودن شماره تماس (اختیاری)</summary>
                       <label>
-                        برای هماهنگی و اطلاع از وضعیت سفارش، بدون کد ورود
+                        فقط برای تماس فروشنده، بدون پیامک
                         <input type="tel" dir="ltr" autoComplete="tel-national"
                           pattern="09[0-9]{9}" placeholder="09xxxxxxxxx" maxLength={11}
                           value={mobile} onChange={e => setMobile(digits(e.target.value))}
@@ -575,7 +565,7 @@ export function Buy({
                   </>
                 )}
               </div>
-              {!partial && <small>{!token && method.id!==-2 && "خرید مهمان بدون ثبت‌نام · "}مهلت رزرو بدون پرداخت ۳۰ دقیقه است.</small>}
+              {!partial && <small>{!token && "خرید مهمان بدون ثبت‌نام · "}مهلت رزرو بدون پرداخت ۳۰ دقیقه است.</small>}
               {error && <p role="alert">{error}</p>}
               <button
                 disabled={
@@ -591,7 +581,7 @@ export function Buy({
               >
                 {busy
                   ? <Loader size="compact" label="بررسی سبد خرید" />
-                  : !token&&method.id===-2?"تأیید شماره و ادامه خرید": (quick || summary) && !wallet && channel==="online" ? "ادامه به درگاه پرداخت" : quick && !summary ? "ثبت سفارش و پرداخت به فروشنده" : summary
+                  : (quick || summary) && !wallet && channel==="online" ? "ادامه به درگاه پرداخت" : quick && !summary ? "ثبت سفارش و پرداخت به فروشنده" : summary
                       ? wallet
                         ? partial
                           ? "ثبت و پرداخت بیعانه"
@@ -623,7 +613,6 @@ export function Buy({
               )}
             </form>
           )}
-          {verify&&!token&&<Sheet title="تأیید شماره برای ارسال رایگان" close={()=>ask(false)}><ChatLogin purpose="delivery" login={value=>{ask(false);reset();login(value)}}/></Sheet>}
         </dialog>
       )}
     </>
