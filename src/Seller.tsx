@@ -237,6 +237,7 @@ function Products() {
             case "settings":
               return (
                 <div className="editor preferences">
+                  <StoreLogo current={store.logo_url} saved={url => setStore(prev => prev && {...prev, logo_url: url})} />
                   <StoreColor {...theme} />
                   <Profile store={store} saved={setStore} />
                   <SiteConnection />
@@ -283,6 +284,71 @@ function Products() {
 export default function Seller() {
   return sessionStorage.getItem("seller") ? <Products /> : <Login />;
 }
+function StoreLogo({ current, saved }: {
+  current?: string | null;
+  saved: (url: string) => void;
+}) {
+  const [file, select] = useState<File>();
+  const [preview, show] = useState("");
+  const [busy, wait] = useState(false);
+  const [notice, tell] = useState("");
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    show(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const src = file ? preview : current;
+
+  return (
+    <form onSubmit={async event => {
+      event.preventDefault();
+      if (!file || busy) return;
+      const form = event.currentTarget;
+      const data = new FormData();
+      data.set("_method", "PUT");
+      data.set("logo", file);
+      wait(true);
+      tell("");
+      try {
+        const result = await api<{ store: Store }>("store", "POST", data);
+        if (!result.store.logo_url) throw new Error("لوگو ذخیره نشد.");
+        saved(result.store.logo_url);
+        select(undefined);
+        form.reset();
+        tell("لوگوی فروشگاه ذخیره شد.");
+      } catch (error) {
+        tell((error as Error).message);
+      } finally {
+        wait(false);
+      }
+    }}>
+      <h2>لوگوی فروشگاه</h2>
+      {src && <img src={src} alt={file ? "پیش‌نمایش لوگو" : "لوگوی فعلی"} width={88} height={88}
+        style={{objectFit:"contain",borderRadius:16}} />}
+      <label>
+        انتخاب لوگوی جدید
+        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
+          onChange={event => {
+            const input = event.currentTarget;
+            const next = input.files?.[0];
+            tell("");
+            if (next && (!["image/png","image/jpeg","image/webp"].includes(next.type) || next.size > 2 * 1024 * 1024)) {
+              input.value = "";
+              select(undefined);
+              tell("تصویر باید JPG، PNG یا WebP و حداکثر ۲ مگابایت باشد.");
+              return;
+            }
+            select(next);
+          }} />
+        <small>JPG، PNG یا WebP تا ۲ مگابایت</small>
+      </label>
+      <button disabled={!file || busy}>{busy ? "در حال ذخیره…" : "ذخیره لوگو"}</button>
+      {notice && <p role="status">{notice}</p>}
+    </form>
+  );
+}
+
 function Profile({
   store,
   saved,
