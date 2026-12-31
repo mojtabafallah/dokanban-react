@@ -11,9 +11,7 @@ export function AccountButton({buyer,login}:{buyer:string;login:(t:string)=>void
  return <>
   <button type="button" className="light customerEntry" onClick={()=>show(true)}><UserRound size={17}/>{buyer?"حساب من":"ورود مشتری"}</button>
   {open&&<Sheet title={buyer?"حساب مشتری":"ورود مشتری"} close={()=>show(false)}>
-   {buyer?<><p>با شماره تأییدشده وارد شده‌اید.</p><button className="light" onClick={async()=>{
-     try{await api("auth/logout","POST",undefined,"buyer")}finally{sessionStorage.removeItem("buyer");login("");location.reload()}
-   }}>خروج از حساب</button></>:<ChatLogin purpose="account" login={token=>{login(token);show(false)}}/>}
+   {buyer?<><p>با شماره تأییدشده وارد شده‌اید.</p><CustomerLogout login={login}/></>:<ChatLogin purpose="account" login={token=>{login(token);show(false)}}/>}
   </Sheet>}
  </>
 }
@@ -53,4 +51,10 @@ export function FavoritesList({favorites,pricing}:{favorites:ReturnType<typeof u
   <button className="light" disabled={favorites.busy} aria-label={"حذف "+p.name+" از علاقه‌مندی‌ها"} onClick={()=>favorites.toggle(p.id,p.slug)}><BookmarkMinus size={18}/></button>
  </div>)}
  </div>
+}
+
+export function CustomerLogout({login}:{login:(token:string)=>void}){
+ return <button type="button" className="light" onClick={async()=>{
+     try{await api("auth/logout","POST",undefined,"buyer")}finally{sessionStorage.removeItem("buyer");login("");location.reload()}
+   }}>خروج از حساب</button>;
 }

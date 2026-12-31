@@ -1,4 +1,5 @@
-import {AccountButton,FavoritesList,Score,Stars} from "./Customer";
+import {Sheet} from "./Sheet";
+import {FavoritesList,Score,Stars} from "./Customer";
 import {usePriceTools} from "./PriceTools";
 import {onLive} from "./live";
 import {ReceiptNotice} from "./Receipts";
@@ -65,6 +66,7 @@ function visit(slug: string, product_id?: number, kind = product_id ? "view" : q
 function Shop({ slug }: { slug: string }) {
   const cart = useCart(slug);
   const [tracking, track] = useState<number | null>(null);
+  const [loginOpen, showLogin] = useState(false);
   const shopMenu = useRef<HTMLDialogElement>(null);
   const [accountShortcut, setAccountShortcut] = useState<"profile" | "wallet" | null>(null);
   const [buyer, login] = useState(sessionStorage.getItem("buyer") || "");
@@ -335,7 +337,7 @@ function Shop({ slug }: { slug: string }) {
           <Menu size={24} aria-hidden="true"/>
           {unread > 0 && <b>{number(unread)}</b>}
         </button>
-        <img src="/brand/dokban.svg" width="44" height="44" alt="دکان‌بان" /><span>دکان‌بان</span><AccountButton buyer={buyer} login={login}/></div>
+        <img src="/brand/dokban.svg" width="44" height="44" alt="دکان‌بان" /><span>دکان‌بان</span></div>
       {chat !== undefined && (
         <ProductChat
           slug={slug}
@@ -355,12 +357,15 @@ function Shop({ slug }: { slug: string }) {
         products={products}
         phone={store.mobile}
       />
+      {loginOpen && <Sheet title="ورود مشتری" close={() => showLogin(false)}>
+        <ChatLogin purpose="account" login={token => { login(token); showLogin(false) }}/>
+      </Sheet>}
       <MobileDock page="shop" from={slug} query={query} onSearch={term => { showSaved(false); filter(0); search(term) }} shop={{
         count: cart.count, cart: () => cart.show(true), menu: shopMenu,
 
         actions: [
           [Wallet, "کیف پول", () => setAccountShortcut("wallet")],
-          [UserRound, "حساب کاربری", () => setAccountShortcut("profile")],
+          [UserRound, buyer ? "حساب من" : "ورود مشتری", () => buyer ? setAccountShortcut("profile") : showLogin(true)],
           [MessageSquarePlus, "ثبت درخواست", () => openChat({id:0,name:"ثبت درخواست از فروشگاه"})],
           [MessageCircle, "گفت‌وگوها" + (unread ? " (" + number(unread) + ")" : ""), () => openChat(null)],
           [Package, "سفارش‌های من", () => track(0)],

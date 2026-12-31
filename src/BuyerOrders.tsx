@@ -1,3 +1,4 @@
+import {CustomerLogout} from "./Customer";
 import {SavedOrders} from "./Receipts";
 import {onLive} from "./live";
 import { Loader } from "./Loader";
@@ -276,6 +277,7 @@ function CustomerAccount({
                 </>}
               </form>
             )}
+            {tab === "profile" && <CustomerLogout login={login}/> }
             {tab === "wallet" && <CustomerWallet slug={slug} />}
           </div>
         </>
