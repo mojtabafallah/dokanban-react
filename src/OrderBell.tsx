@@ -1,6 +1,6 @@
 import {useEffect,useState,useRef} from "react";
 import {api,number} from "./api";
-import {alertUser,enableSound,onLive} from "./live";
+import {alertUser,enableSound,onLive,playOrderSound} from "./live";
 import {BellRing} from "lucide-react";
 
 const soundKey="dokban.orderSound";
@@ -27,10 +27,10 @@ export function OrderBell({pending,update}:{pending:number;update:(value:number)
 
  useEffect(()=>{
    if(!enabled)return;
-   enableSound();
+   void enableSound();
    // A new document may need a normal user gesture to resume Web Audio.
-   const events=["click","keydown","touchend"];
-   events.forEach(event=>window.addEventListener(event,enableSound,{capture:true,once:true}));
+   const events=["click","keydown","touchend","pointerup","pageshow","focus"];
+   events.forEach(event=>window.addEventListener(event,enableSound,true));
    return ()=>events.forEach(event=>window.removeEventListener(event,enableSound,true));
  },[enabled]);
 
@@ -53,11 +53,20 @@ export function OrderBell({pending,update}:{pending:number;update:(value:number)
  },[access,key]);
  useEffect(()=>{
    let active=true, timeout:number|undefined,seq=0;
+   let latest:number|undefined;
+   function order(id:number){
+     if(latest!==undefined&&id<=latest)return;
+     latest=id;
+     const text="سفارش جدید شماره "+number(id);
+     target("#orders");tell(text);alertUser(text,"#orders",pushed.current);
+   }
    async function load(){
      const id=++seq;
      try{
-       const data=await api<{count:number;expires:string|null;key:string|null}>("orders/pending-count");
+       const data=await api<{latest_order_id:number;count:number;expires:string|null;key:string|null}>("orders/pending-count");
        if(!active||id!==seq)return;
+       if(latest===undefined)latest=data.latest_order_id;
+       else if(data.latest_order_id>latest)order(data.latest_order_id);
        setKey(data.key);update(data.count);
        clearTimeout(timeout);
        if(data.expires)timeout=window.setTimeout(load,Math.max(3000,Date.parse(data.expires)-Date.now()+1000));
@@ -66,19 +75,30 @@ export function OrderBell({pending,update}:{pending:number;update:(value:number)
    void load();
    const off=onLive("order status comment",(event,id)=>{
      if(event!=="comment")void load();
-     if(event!=="order"&&event!=="comment")return;
-     const href=event==="order"?"#orders":"#comments";
-     const text=event==="order"?"سفارش جدید شماره "+number(id!):"نظر جدید در انتظار تأیید";
-     target(href);tell(text);alertUser(text,href,pushed.current&&event==="order");
+     if(event==="order"&&id)order(id);
+     if(event==="comment"){
+       const text="نظر جدید در انتظار تأیید";
+       target("#comments");tell(text);alertUser(text,"#comments");
+     }
    });
 
+   function checkVisible(){
+     if(document.visibilityState==="visible")void load();
+   }
+   const poll=window.setInterval(checkVisible,15000);
+   document.addEventListener("visibilitychange",checkVisible);
    window.addEventListener("focus",load);
-   return ()=>{active=false;off();clearTimeout(timeout);window.removeEventListener("focus",load)};
+   return ()=>{
+     active=false;off();clearTimeout(timeout);clearInterval(poll);
+     window.removeEventListener("focus",load);
+     document.removeEventListener("visibilitychange",checkVisible);
+   };
  },[update]);
  return <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:10}}>
  {pending>0&&<a href="#orders" className="button">{number(pending)} در انتظار پرداخت</a>}
+ {enabled&&<button type="button" className="light" onClick={()=>void playOrderSound()}><BellRing size={16}/> تست صدای سفارش</button>}
  {(!enabled||access==="default")&&<button className="light" disabled={asking} onClick={async()=>{
-    enableSound();
+    void playOrderSound();
     save(true);
     try{localStorage.setItem(soundKey,"on")}catch{/* Storage may be disabled. */}
     ask(true);

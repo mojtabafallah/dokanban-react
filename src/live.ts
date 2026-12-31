@@ -32,11 +32,13 @@ export function enableSound(){
  if(!window.AudioContext)return;
  try{
    if(!audio||audio.state==="closed")audio=new AudioContext();
-   if(audio.state!=="running")void audio.resume().catch(()=>{});
+   if(audio.state!=="running")return audio.resume().catch(()=>{});
  }catch{/* System alerts still work when audio is unavailable. */}
 }
-export function alertUser(text:string,href:string,push=false){
- if(audio?.state==="running"){
+export async function playOrderSound(){
+ const startTime=Date.now();
+ if(audio?.state!=="running")await enableSound();
+ if(audio?.state==="running" && Date.now()-startTime<15000){
    const ctx=audio;
    [740,988,740].forEach((freq,i)=>{
     const tone=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+i*.24;
@@ -45,6 +47,9 @@ export function alertUser(text:string,href:string,push=false){
     tone.connect(gain).connect(ctx.destination);tone.start(start);tone.stop(start+.33);
    });
  }
+}
+export function alertUser(text:string,href:string,push=false){
+ if(audio)void playOrderSound();
  if(!push&&"Notification" in window&&Notification.permission==="granted"){
    try{const n=new Notification("دکان‌بان",{body:text,dir:"rtl",silent:false});n.onclick=()=>{window.focus();location.href=href;n.close()}}
    catch{void navigator.serviceWorker?.ready.then(r=>r.showNotification("دکان‌بان",{body:text,dir:"rtl",data:href,silent:false}))}
