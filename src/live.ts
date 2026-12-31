@@ -30,8 +30,10 @@ export function onLive(events:string,callback:Listener){
 let audio:AudioContext|undefined;
 export function enableSound(){
  if(!window.AudioContext)return;
- audio??=new AudioContext();
- void audio.resume();
+ try{
+   if(!audio||audio.state==="closed")audio=new AudioContext();
+   if(audio.state!=="running")void audio.resume().catch(()=>{});
+ }catch{/* System alerts still work when audio is unavailable. */}
 }
 export function alertUser(text:string,href:string,push=false){
  if(audio?.state==="running"){
